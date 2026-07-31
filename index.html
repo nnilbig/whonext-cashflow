@@ -137,7 +137,7 @@
   <div class="summary-grid" id="summaryCards"></div>
 
   <div class="legend">
-    <span><span class="dot" style="background:#d4af5f;"></span>收入(淨)</span>
+    <span><span class="dot" style="background:#d4af5f;"></span>收入</span>
     <span><span class="dot" style="background:#4a463c;"></span>支出</span>
   </div>
   <div class="chart-wrap"><canvas id="mainChart"></canvas></div>
@@ -362,7 +362,7 @@ function setRole(r) {
 function summaryCardsHTML(income, expense, metricLabel, metricValue) {
   const balance = income - expense;
   return `
-    <div class="metric-card"><p class="metric-label">收入(淨)</p><p class="metric-value">$${income.toLocaleString()}</p></div>
+    <div class="metric-card"><p class="metric-label">收入</p><p class="metric-value">$${income.toLocaleString()}</p></div>
     <div class="metric-card"><p class="metric-label">支出</p><p class="metric-value">$${expense.toLocaleString()}</p></div>
     <div class="metric-card"><p class="metric-label">結餘</p><p class="metric-value" style="color:${balance>=0?'var(--success)':'var(--danger)'};">${balance>=0?'+':''}$${balance.toLocaleString()}</p></div>
     <div class="metric-card"><p class="metric-label">${metricLabel}</p><p class="metric-value">${metricValue}</p></div>`;
