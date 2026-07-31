@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>WHONEXT 金流系統</title>
+<title>球隊帳戶系統</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <style>
   :root {
@@ -105,7 +105,7 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>WHONEXT 金流系統</h1>
+  <h1>球隊帳戶系統</h1>
   <p class="sub" id="apiStatus">連線中…</p>
 
   <div class="role-toggle">
@@ -137,7 +137,7 @@
   <div class="summary-grid" id="summaryCards"></div>
 
   <div class="legend">
-    <span><span class="dot" style="background:#d4af5f;"></span>收入</span>
+    <span><span class="dot" style="background:#d4af5f;"></span>收入(淨)</span>
     <span><span class="dot" style="background:#4a463c;"></span>支出</span>
   </div>
   <div class="chart-wrap"><canvas id="mainChart"></canvas></div>
@@ -362,7 +362,7 @@ function setRole(r) {
 function summaryCardsHTML(income, expense, metricLabel, metricValue) {
   const balance = income - expense;
   return `
-    <div class="metric-card"><p class="metric-label">收入</p><p class="metric-value">$${income.toLocaleString()}</p></div>
+    <div class="metric-card"><p class="metric-label">收入(淨)</p><p class="metric-value">$${income.toLocaleString()}</p></div>
     <div class="metric-card"><p class="metric-label">支出</p><p class="metric-value">$${expense.toLocaleString()}</p></div>
     <div class="metric-card"><p class="metric-label">結餘</p><p class="metric-value" style="color:${balance>=0?'var(--success)':'var(--danger)'};">${balance>=0?'+':''}$${balance.toLocaleString()}</p></div>
     <div class="metric-card"><p class="metric-label">${metricLabel}</p><p class="metric-value">${metricValue}</p></div>`;
@@ -803,8 +803,9 @@ function renderMonth(month, keepOpenIdx, skipChartRedraw) {
   }).join('');
 
   if (!skipChartRedraw) {
-    const labels = weeks.map(w => String(w.week_date).slice(5));
-    const incomeData = weeks.map(w => {
+    const chartWeeks = [...weeks].sort((a, b) => String(a.week_date).localeCompare(String(b.week_date)));
+    const labels = chartWeeks.map(w => String(w.week_date).slice(5));
+    const incomeData = chartWeeks.map(w => {
       const present = parseNames(w.present_names);
       const leave = parseNames(w.leave_names);
       const dropins = parseNames(w.dropin_names);
@@ -813,13 +814,16 @@ function renderMonth(month, keepOpenIdx, skipChartRedraw) {
       const dropinInc = dropins.length * (Number(w.dropin_fee) || 0);
       return monthlyInc - leaveDed + dropinInc + (Number(w.activity_income) || 0);
     });
-    const expenseData = weeks.map(w => ballExpenseOf(w) + (Number(w.court_expense) || 0) + (Number(w.activity_expense) || 0));
+    const expenseData = chartWeeks.map(w => ballExpenseOf(w) + (Number(w.court_expense) || 0) + (Number(w.activity_expense) || 0));
     drawChart(labels, incomeData, expenseData, (i) => {
-      const card = document.querySelectorAll('.week-card')[i];
+      const clickedDate = String(chartWeeks[i].week_date);
+      const cardIdx = weeks.findIndex(w => String(w.week_date) === clickedDate);
+      if (cardIdx < 0) return;
+      const card = document.querySelectorAll('.week-card')[cardIdx];
       if (!card) return;
       card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      const body = document.getElementById('body-' + i);
-      if (body.style.display !== 'block') toggleCard(i);
+      const body = document.getElementById('body-' + cardIdx);
+      if (body.style.display !== 'block') toggleCard(cardIdx);
     });
   }
 }
