@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>球隊帳戶系統</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0b0b0a;
+    --surface: #151310;
+    --surface-2: #1b1814;
+    --border: rgba(212,175,95,0.16);
+    --border-strong: rgba(212,175,95,0.45);
+    --text-primary: #f3efe4;
+    --text-secondary: #8a8474;
+    --text-muted: #6b6658;
+    --accent: #d4af5f;
+    --accent-bg: rgba(212,175,95,0.12);
+    --danger: #e2685f;
+    --danger-bg: rgba(226,104,95,0.12);
+    --success: #d4af5f;
+    --radius: 8px;
+    --skeleton: #221f19;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    padding: 24px 16px 80px;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0; letter-spacing: 0.01em; }
+  .sub { font-size: 13px; color: var(--text-secondary); margin: 2px 0 0; }
+  select, input, button {
+    font-family: inherit; font-size: 14px; border-radius: var(--radius);
+    border: 0.5px solid var(--border); padding: 8px 10px; background: var(--surface);
+    color: var(--text-primary);
+  }
+  button { cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+  button:hover { background: var(--surface-2); border-color: var(--border-strong); }
+  .btn-primary { background: var(--accent); color: #1b1611; border-color: var(--accent); font-weight: 500; }
+  .btn-primary:hover { background: #e6c37a; border-color: #e6c37a; }
+  .btn-danger-outline { border-color: var(--danger); color: var(--danger); background: transparent; }
+  .row-flex { display: flex; gap: 8px; }
+  .role-toggle { display: flex; gap: 8px; margin: 20px 0 16px; }
+  .role-toggle button { flex: 1; padding: 10px; font-weight: 500; }
+  .role-toggle button.active { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+  .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 8px; }
+  .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; }
+  .metric-card { background: var(--surface); border: 0.5px solid var(--border); border-top: 1.5px solid var(--border-strong); border-radius: var(--radius); padding: 12px; }
+  .metric-label { font-size: 12px; color: var(--text-secondary); margin: 0 0 4px; letter-spacing: 0.02em; }
+  .metric-value { font-size: 20px; font-weight: 600; margin: 0; }
+  .chart-wrap { position: relative; width: 100%; height: 220px; margin-bottom: 20px; padding-bottom: 8px; border-bottom: 0.5px solid var(--border); }
+  .legend { display: flex; gap: 16px; font-size: 12px; color: var(--text-secondary); margin-bottom: 8px; }
+  .legend span { display: flex; align-items: center; gap: 4px; }
+  .dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  .week-card { background: var(--surface); border: 0.5px solid var(--border); border-left: 2px solid var(--border-strong); border-radius: 8px; margin-bottom: 8px; overflow: hidden; }
+  .week-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; cursor: pointer; flex-wrap: wrap; gap: 8px; }
+  .week-header:hover { background: var(--surface-2); }
+  .week-name { font-weight: 600; font-size: 14px; }
+  .week-meta { font-size: 12px; color: var(--text-secondary); }
+  .net-amount { font-weight: 600; font-size: 14px; color: var(--accent); }
+  .chevron { font-size: 12px; color: var(--text-muted); transition: transform 0.2s; }
+  .week-body { display: none; padding: 0 18px 16px; border-top: 0.5px solid var(--border); }
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; font-size: 13px; margin: 12px 0; }
+  .detail-row { display: flex; justify-content: space-between; }
+  .tag { display: inline-flex; align-items: center; gap: 3px; background: var(--surface-2); border: 0.5px solid var(--border); border-radius: 6px; padding: 3px 8px; font-size: 12px; margin: 2px 4px 2px 0; }
+  .tag.dashed { border-style: dashed; border-color: var(--border-strong); }
+  .tag.leave { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+  .tag.clickable { cursor: pointer; }
+  .tag .x { cursor: pointer; color: var(--danger); margin-left: 2px; }
+  .admin-panel { background: var(--accent-bg); border: 0.5px solid var(--border-strong); border-radius: var(--radius); padding: 10px 12px; margin-top: 10px; }
+  .admin-panel .label { font-size: 11px; color: var(--accent); margin: 0 0 6px; font-weight: 500; }
+  .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .field-grid.three { grid-template-columns: 1fr 1fr 1fr; }
+  .field-grid label { font-size: 11px; color: var(--text-muted); display: block; margin-bottom: 3px; }
+  .field-grid input { width: 100%; height: 30px; }
+  .activity-note { padding-top: 8px; margin-top: 8px; border-top: 0.5px solid var(--border); font-size: 12px; }
+  .save-row { display: flex; justify-content: flex-end; margin-top: 10px; gap: 8px; }
+  .save-status { font-size: 12px; color: var(--text-muted); align-self: center; }
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); align-items: center; justify-content: center; z-index: 10; }
+  .login-box { background: var(--surface); border: 0.5px solid var(--border-strong); border-radius: 12px; padding: 20px; width: 280px; }
+  .login-box p.title { font-weight: 600; margin: 0 0 4px; color: var(--accent); }
+  .login-box p.desc { font-size: 12px; color: var(--text-secondary); margin: 0 0 14px; }
+  .login-box input { width: 100%; margin-bottom: 10px; }
+  .login-error { display: none; font-size: 12px; color: var(--danger); margin: 0 0 10px; }
+  .empty-state { text-align: center; color: var(--text-muted); font-size: 13px; padding: 40px 0; }
+  .loading { text-align: center; color: var(--text-muted); font-size: 13px; padding: 40px 0; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .skeleton { background: var(--skeleton); border-radius: var(--radius); animation: pulse 1.4s ease-in-out infinite; }
+  .skeleton-card { height: 68px; }
+  .skeleton-chart { height: 220px; border-radius: 12px; }
+  .skeleton-week { height: 52px; border-radius: 12px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>球隊帳戶系統</h1>
+  <p class="sub" id="apiStatus">連線中…</p>
+
+  <div class="role-toggle">
+    <button id="btnMember" class="active" onclick="setRole('member')">一般權限</button>
+    <button id="btnAdmin" onclick="requestAdminLogin()">🔒 管理權限</button>
+  </div>
+
+  <div class="overlay" id="loginOverlay">
+    <div class="login-box">
+      <p class="title">🔒 管理權限登入</p>
+      <p class="desc">請輸入隊長/球經帳號密碼</p>
+      <label style="font-size:12px;color:var(--text-muted);">帳號</label>
+      <input type="text" id="loginUser" placeholder="whonext">
+      <label style="font-size:12px;color:var(--text-muted);">密碼</label>
+      <input type="password" id="loginPass" placeholder="請輸入密碼" onkeydown="if(event.key==='Enter')submitLogin()">
+      <p class="login-error" id="loginError">帳號或密碼錯誤,請再試一次</p>
+      <div class="row-flex">
+        <button style="flex:1" onclick="cancelLogin()">取消</button>
+        <button id="loginSubmitBtn" style="flex:1" class="btn-primary" onclick="submitLogin()">登入</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="top-bar">
+    <h2 id="monthLabel" style="margin:0;font-size:16px;">載入中…</h2>
+    <select id="monthSelect" onchange="onMonthChange()"></select>
+  </div>
+
+  <div class="summary-grid" id="summaryCards"></div>
+
+  <div class="legend">
+    <span><span class="dot" style="background:#d4af5f;"></span>收入(淨)</span>
+    <span><span class="dot" style="background:#4a463c;"></span>支出</span>
+  </div>
+  <div class="chart-wrap"><canvas id="mainChart"></canvas></div>
+
+  <div id="newWeekTrigger" style="display:none;margin-bottom:16px;">
+    <button class="btn-primary" onclick="showNewWeekForm()">+ 新增本週紀錄</button>
+  </div>
+  <div id="newWeekCard"></div>
+
+  <div id="weekCards"></div>
+</div>
+
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbyYwdkusVFPdonemiGUKEK8bDM4m-syH4n5ytFme4C0-mY4xwyYjEKPqMxqgNvhUY3mWQ/exec';
+const BALLS_PER_TUBE = 12;
+
+let role = 'member';
+let allWeeks = [];       // 所有月份的 weeks 原始資料(從 API 抓來)
+let monthlyMembers = {};  // { '2026-07': [{name, weekly_fee}, ...] }
+let currentMonth = null;
+let chart = null;
+
+async function apiGet(action, params) {
+  const url = new URL(API_URL);
+  url.searchParams.set('action', action);
+  if (params) Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
+  const res = await fetch(url.toString());
+  if (!res.ok) throw new Error('API 錯誤: ' + res.status);
+  return res.json();
+}
+
+async function apiPost(action, data) {
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action, data })
+  });
+  return res.json();
+}
+
+function parseNames(str) {
+  if (!str) return [];
+  return String(str).split(',').map(s => s.trim()).filter(Boolean);
+}
+
+function ballExpenseOf(w) {
+  const balls = Number(w.balls_used) || 0;
+  const price = Number(w.price_per_tube) || 0;
+  return Math.round((balls / BALLS_PER_TUBE) * price);
+}
+function weekFallbackFee(w, defaultFee) {
+  return (w.monthly_fee !== undefined && w.monthly_fee !== '' && w.monthly_fee !== null) ? Number(w.monthly_fee) : defaultFee;
+}
+
+const CACHE_KEY = 'team_account_dashboard_cache_v1';
+
+function saveCache() {
+  try {
+    const plainWeeks = allWeeks.map(({ __orig, ...rest }) => rest);
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ weeks: plainWeeks, members: monthlyMembers, cachedAt: Date.now() }));
+  } catch (err) { /* 私密瀏覽模式或容量限制,快取失敗不影響主要功能 */ }
+}
+function loadCache() {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (err) { return null; }
+}
+function getMonthsFromWeeks() {
+  return [...new Set(allWeeks.map(w => String(w.week_date).slice(0, 7)))].sort().reverse();
+}
+function populateMonthSelect(months) {
+  const select = document.getElementById('monthSelect');
+  const prevValue = select.value;
+  select.innerHTML = months.map(m => `<option value="${m}">${m.slice(0,4)}年${m.slice(5,7)}月</option>`).join('')
+    + '<option value="ytd">年度至今</option>';
+  if (prevValue && (months.includes(prevValue) || prevValue === 'ytd')) select.value = prevValue;
+}
+
+function renderSkeleton() {
+  document.getElementById('summaryCards').innerHTML = Array(4).fill('<div class="skeleton skeleton-card"></div>').join('');
+  const chartCanvas = document.getElementById('mainChart');
+  chartCanvas.style.display = 'none';
+  let chartSkeleton = document.getElementById('chartSkeleton');
+  if (!chartSkeleton) {
+    chartSkeleton = document.createElement('div');
+    chartSkeleton.id = 'chartSkeleton';
+    chartSkeleton.className = 'skeleton skeleton-chart';
+    chartCanvas.parentElement.appendChild(chartSkeleton);
+  }
+  chartSkeleton.style.display = 'block';
+  document.getElementById('weekCards').innerHTML = Array(3).fill('<div class="skeleton skeleton-week"></div>').join('');
+  document.getElementById('monthLabel').textContent = '載入中…';
+}
+
+function clearChartSkeleton() {
+  const chartSkeleton = document.getElementById('chartSkeleton');
+  if (chartSkeleton) chartSkeleton.style.display = 'none';
+  document.getElementById('mainChart').style.display = 'block';
+}
+
+async function init() {
+  const cached = loadCache();
+  const hasCache = cached && Array.isArray(cached.weeks) && cached.weeks.length > 0;
+
+  if (hasCache) {
+    allWeeks = cached.weeks;
+    allWeeks.forEach(w => { w.__orig = w.week_date; });
+    monthlyMembers = cached.members || {};
+    const months = getMonthsFromWeeks();
+    populateMonthSelect(months);
+    currentMonth = months[0];
+    document.getElementById('monthSelect').value = currentMonth;
+    renderMonth(currentMonth);
+    document.getElementById('apiStatus').textContent = '顯示上次資料,背景更新中…';
+    prefetchNextWeekMembers();
+  } else {
+    renderSkeleton();
+  }
+
+  try {
+    const weeksRes = await apiGet('getWeeks');
+    allWeeks = weeksRes.weeks || [];
+    allWeeks.forEach(w => { w.__orig = w.week_date; });
+
+    const months = getMonthsFromWeeks();
+    populateMonthSelect(months);
+
+    if (months.length === 0) {
+      document.getElementById('apiStatus').textContent = '已連線,但 weeks 分頁目前沒有資料';
+      document.getElementById('monthLabel').textContent = '尚無資料';
+      document.getElementById('weekCards').innerHTML = '<div class="empty-state">weeks 分頁目前沒有資料,請先在 Sheet 或管理權限登記至少一週</div>';
+      document.getElementById('summaryCards').innerHTML = '';
+      clearChartSkeleton();
+      document.getElementById('mainChart').style.display = 'none';
+      return;
+    }
+
+    // 如果目前選的月份(可能來自快取,或使用者在背景更新期間自己切換過)在新資料裡還存在,就保留;不存在才跳去最新月份
+    if (!currentMonth || !months.includes(currentMonth)) currentMonth = months[0];
+    document.getElementById('monthSelect').value = currentMonth;
+
+    await loadMembersFor(currentMonth);
+    renderMonth(currentMonth);
+    document.getElementById('apiStatus').textContent = '已連線,共讀取 ' + allWeeks.length + ' 筆週紀錄';
+    saveCache();
+    prefetchNextWeekMembers();
+  } catch (err) {
+    if (hasCache) {
+      document.getElementById('apiStatus').textContent = '更新失敗,目前顯示的是上次資料:' + err.message;
+    } else {
+      document.getElementById('apiStatus').textContent = '連線失敗:' + err.message;
+      document.getElementById('weekCards').innerHTML = '<div class="empty-state">無法連上 API,請確認網址與部署設定,或查看瀏覽器主控台錯誤訊息</div>';
+      clearChartSkeleton();
+      document.getElementById('mainChart').style.display = 'none';
+    }
+    console.error(err);
+  }
+}
+
+async function loadMembersFor(month) {
+  if (monthlyMembers[month]) return monthlyMembers[month];
+  try {
+    const res = await apiGet('getMembers', { month });
+    monthlyMembers[month] = res.members || [];
+  } catch (err) {
+    monthlyMembers[month] = [];
+  }
+  return monthlyMembers[month];
+}
+
+function onMonthChange() {
+  const v = document.getElementById('monthSelect').value;
+  if (v === 'ytd') { renderYTD(); return; }
+  currentMonth = v;
+  loadMembersFor(v).then(() => renderMonth(v));
+}
+
+function requestAdminLogin() {
+  if (role === 'admin') return;
+  document.getElementById('loginOverlay').style.display = 'flex';
+  document.getElementById('loginUser').value = '';
+  document.getElementById('loginPass').value = '';
+  document.getElementById('loginError').style.display = 'none';
+}
+function cancelLogin() { document.getElementById('loginOverlay').style.display = 'none'; }
+async function submitLogin() {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value;
+  if (!u || !p) return;
+  const btn = document.getElementById('loginSubmitBtn');
+  const errorEl = document.getElementById('loginError');
+  errorEl.style.display = 'none';
+  if (btn) { btn.disabled = true; btn.textContent = '驗證中…'; }
+  try {
+    const res = await apiPost('login', { username: u, password: p });
+    if (res && res.success) {
+      document.getElementById('loginOverlay').style.display = 'none';
+      setRole('admin');
+    } else {
+      errorEl.textContent = '帳號或密碼錯誤,請再試一次';
+      errorEl.style.display = 'block';
+    }
+  } catch (err) {
+    errorEl.textContent = '驗證失敗:' + err.message;
+    errorEl.style.display = 'block';
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '登入'; }
+  }
+}
+function setRole(r) {
+  role = r;
+  document.getElementById('btnMember').classList.toggle('active', r === 'member');
+  document.getElementById('btnAdmin').classList.toggle('active', r === 'admin');
+  document.getElementById('newWeekTrigger').style.display = r === 'admin' ? 'block' : 'none';
+  if (r !== 'admin') { document.getElementById('newWeekCard').innerHTML = ''; }
+  if (r === 'admin') { prefetchNextWeekMembers(); }
+  const v = document.getElementById('monthSelect').value;
+  if (v === 'ytd') renderYTD(); else renderMonth(v);
+}
+
+function summaryCardsHTML(income, expense, metricLabel, metricValue) {
+  const balance = income - expense;
+  return `
+    <div class="metric-card"><p class="metric-label">收入(淨)</p><p class="metric-value">$${income.toLocaleString()}</p></div>
+    <div class="metric-card"><p class="metric-label">支出</p><p class="metric-value">$${expense.toLocaleString()}</p></div>
+    <div class="metric-card"><p class="metric-label">結餘</p><p class="metric-value" style="color:${balance>=0?'var(--success)':'var(--danger)'};">${balance>=0?'+':''}$${balance.toLocaleString()}</p></div>
+    <div class="metric-card"><p class="metric-label">${metricLabel}</p><p class="metric-value">${metricValue}</p></div>`;
+}
+
+function toggleCard(idx) {
+  const body = document.getElementById('body-' + idx);
+  const chev = document.getElementById('chev-' + idx);
+  const open = body.style.display === 'block';
+  body.style.display = open ? 'none' : 'block';
+  chev.style.transform = open ? 'rotate(0deg)' : 'rotate(180deg)';
+}
+
+function weekOf(idx) {
+  return allWeeks.filter(w => String(w.week_date).slice(0,7) === currentMonth)[idx];
+}
+
+function toggleMemberStatus(idx, name) {
+  const w = weekOf(idx);
+  let present = parseNames(w.present_names);
+  let leave = parseNames(w.leave_names);
+  if (present.includes(name)) {
+    present = present.filter(n => n !== name);
+    leave = [...leave, name];
+  } else {
+    leave = leave.filter(n => n !== name);
+    present = [...present, name];
+  }
+  w.present_names = present.join(',');
+  w.leave_names = leave.join(',');
+  renderMonth(currentMonth, idx);
+}
+
+function addDropinName(idx) {
+  const input = document.getElementById('dropin-input-' + idx);
+  const name = input.value.trim();
+  if (!name) return;
+  const w = weekOf(idx);
+  const names = parseNames(w.dropin_names);
+  names.push(name);
+  w.dropin_names = names.join(',');
+  renderMonth(currentMonth, idx);
+}
+function removeDropinName(idx, name) {
+  const w = weekOf(idx);
+  const names = parseNames(w.dropin_names).filter(n => n !== name);
+  w.dropin_names = names.join(',');
+  renderMonth(currentMonth, idx);
+}
+function handleDropinKey(idx, e) { if (e.key === 'Enter') addDropinName(idx); }
+
+function updateField(idx, field, val) {
+  const w = weekOf(idx);
+  w[field] = val;
+  renderMonth(currentMonth, idx, true);
+}
+
+let pendingDateEdits = {};
+
+function stageDateChange(idx, val) {
+  const w = weekOf(idx);
+  const key = w.__orig || w.week_date;
+  pendingDateEdits[key] = val;
+}
+
+async function saveWeekRow(idx) {
+  const w = weekOf(idx);
+  const statusEl = document.getElementById('save-status-' + idx);
+  statusEl.textContent = '儲存中…';
+  const key = w.__orig || w.week_date;
+  const stagedDate = pendingDateEdits[key];
+  if (stagedDate && stagedDate !== w.week_date) {
+    w.week_date = stagedDate;
+  }
+  const payload = { ...w, original_week_date: w.__orig || key };
+  delete payload.__orig;
+  try {
+    await apiPost('saveWeek', payload);
+    delete pendingDateEdits[key];
+
+    const weeksRes = await apiGet('getWeeks');
+    allWeeks = weeksRes.weeks || [];
+    allWeeks.forEach(ww => { ww.__orig = ww.week_date; });
+    const months = getMonthsFromWeeks();
+    populateMonthSelect(months);
+    const select = document.getElementById('monthSelect');
+    const newMonth = w.week_date.slice(0, 7);
+    select.value = newMonth;
+    await loadMembersFor(newMonth);
+    saveCache();
+    const newIdx = allWeeks
+      .filter(ww => String(ww.week_date).slice(0,7) === newMonth)
+      .sort((a,b) => String(b.week_date).localeCompare(String(a.week_date)))
+      .findIndex(ww => String(ww.week_date) === w.week_date);
+    renderMonth(newMonth, newIdx >= 0 ? newIdx : undefined);
+    const freshStatusEl = document.getElementById('save-status-' + (newIdx >= 0 ? newIdx : idx));
+    if (freshStatusEl) {
+      freshStatusEl.textContent = '已儲存';
+      setTimeout(() => { freshStatusEl.textContent = ''; }, 2000);
+    }
+  } catch (err) {
+    statusEl.textContent = '儲存失敗:' + err.message;
+  }
+}
+
+// -------- 新增週紀錄 --------
+let newWeekDraft = null;
+
+function nextSundayISO() {
+  const d = new Date();
+  const day = d.getDay();
+  const add = (7 - day) % 7 || 7;
+  d.setDate(d.getDate() + add);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${dd}`;
+}
+
+function prefetchNextWeekMembers() {
+  const month = nextSundayISO().slice(0, 7);
+  if (!monthlyMembers[month]) {
+    loadMembersFor(month).catch(() => {});
+  }
+}
+
+async function showNewWeekForm() {
+  const month = nextSundayISO().slice(0, 7);
+  await loadMembersFor(month);
+  const members = monthlyMembers[month] || [];
+  newWeekDraft = {
+    week_date: nextSundayISO(),
+    present_names: members.map(m => m.name).join(','), leave_names: '', dropin_names: '',
+    monthly_fee: '210', dropin_fee: '210', balls_used: '10', price_per_tube: '980',
+    court_expense: '2200', activity_expense: '', activity_note: '', activity_income: ''
+  };
+  document.getElementById('newWeekTrigger').style.display = 'none';
+  renderNewWeekCard();
+}
+function cancelNewWeek() {
+  newWeekDraft = null;
+  document.getElementById('newWeekCard').innerHTML = '';
+  document.getElementById('newWeekTrigger').style.display = 'block';
+}
+async function updateNewWeekField(field, val) {
+  const prevMonth = newWeekDraft.week_date.slice(0, 7);
+  newWeekDraft[field] = val;
+  if (field === 'week_date') {
+    const newMonth = val.slice(0, 7);
+    if (newMonth !== prevMonth) {
+      await loadMembersFor(newMonth);
+      const members = monthlyMembers[newMonth] || [];
+      newWeekDraft.present_names = members.map(m => m.name).join(',');
+      newWeekDraft.leave_names = '';
+      renderNewWeekCard();
+    }
+  }
+}
+function toggleNewWeekMember(name) {
+  let present = parseNames(newWeekDraft.present_names);
+  let leave = parseNames(newWeekDraft.leave_names);
+  if (present.includes(name)) {
+    present = present.filter(n => n !== name);
+    leave = [...leave, name];
+  } else if (leave.includes(name)) {
+    leave = leave.filter(n => n !== name);
+    present = [...present, name];
+  } else {
+    present = [...present, name];
+  }
+  newWeekDraft.present_names = present.join(',');
+  newWeekDraft.leave_names = leave.join(',');
+  renderNewWeekCard();
+}
+function addNewWeekDropin() {
+  const input = document.getElementById('newweek-dropin-input');
+  const name = input.value.trim();
+  if (!name) return;
+  const names = parseNames(newWeekDraft.dropin_names);
+  names.push(name);
+  newWeekDraft.dropin_names = names.join(',');
+  renderNewWeekCard();
+}
+function removeNewWeekDropin(name) {
+  const names = parseNames(newWeekDraft.dropin_names).filter(n => n !== name);
+  newWeekDraft.dropin_names = names.join(',');
+  renderNewWeekCard();
+}
+function handleNewWeekDropinKey(e) { if (e.key === 'Enter') addNewWeekDropin(); }
+
+function renderNewWeekCard() {
+  if (!newWeekDraft) { document.getElementById('newWeekCard').innerHTML = ''; return; }
+  const month = newWeekDraft.week_date.slice(0, 7);
+  const members = monthlyMembers[month] || [];
+  const allKnownNames = [...new Set([...members.map(m => m.name), ...allWeeks.flatMap(w => [...parseNames(w.present_names), ...parseNames(w.leave_names)])])];
+  const present = parseNames(newWeekDraft.present_names);
+  const leave = parseNames(newWeekDraft.leave_names);
+  const dropins = parseNames(newWeekDraft.dropin_names);
+
+  const editableMemberTags = allKnownNames.map(n => {
+    const isLeave = leave.includes(n);
+    const isPresent = present.includes(n);
+    const cls = isLeave ? 'leave' : (isPresent ? '' : 'dashed');
+    const mark = isLeave ? '✕' : (isPresent ? '✓' : '');
+    return `<span class="tag clickable ${cls}" onclick="toggleNewWeekMember('${n}')">${mark} ${n}</span>`;
+  }).join('');
+  const editableDropinTags = dropins.map(n => `<span class="tag dashed">${n}<span class="x" onclick="removeNewWeekDropin('${n}')">✕</span></span>`).join('');
+
+  document.getElementById('newWeekCard').innerHTML = `
+    <div class="week-card">
+      <div style="padding:14px 18px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-weight:600;font-size:14px;">新增週紀錄</span>
+        <div>
+          <label style="font-size:12px;color:var(--text-muted);margin-right:6px;">日期</label>
+          <input type="date" value="${newWeekDraft.week_date}" oninput="updateNewWeekField('week_date',this.value)">
+        </div>
+      </div>
+      <div style="padding:14px 18px;">
+        <div class="admin-panel">
+          <p class="label">🔓 月繳出席(未點選=未列入該週,點一下=出席,再點一下=請假)</p>
+          <div>${editableMemberTags || '<span style="font-size:12px;color:var(--text-muted);">尚無已知名單,可先於臨打欄位輸入新姓名</span>'}</div>
+
+          <p class="label" style="margin-top:10px;">臨打人員</p>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;">
+            ${editableDropinTags}
+            <input type="text" id="newweek-dropin-input" placeholder="輸入姓名" onkeydown="handleNewWeekDropinKey(event)" style="width:100px;height:28px;font-size:12px;margin:2px 4px 2px 0;">
+            <button onclick="addNewWeekDropin()" style="padding:3px 8px;font-size:12px;height:28px;">+ 新增</button>
+          </div>
+
+          <div class="field-grid three">
+            <div><label>月繳費用</label><input type="number" value="${newWeekDraft.monthly_fee}" oninput="updateNewWeekField('monthly_fee',this.value)"></div>
+            <div><label>臨打費用</label><input type="number" value="${newWeekDraft.dropin_fee}" oninput="updateNewWeekField('dropin_fee',this.value)"></div>
+            <div><label>活動收入</label><input type="number" value="${newWeekDraft.activity_income}" oninput="updateNewWeekField('activity_income',this.value)"></div>
+          </div>
+          <div class="field-grid three">
+            <div><label>用球顆數</label><input type="number" value="${newWeekDraft.balls_used}" oninput="updateNewWeekField('balls_used',this.value)"></div>
+            <div><label>球價/桶(12顆)</label><input type="number" value="${newWeekDraft.price_per_tube}" oninput="updateNewWeekField('price_per_tube',this.value)"></div>
+            <div><label>場地費</label><input type="number" value="${newWeekDraft.court_expense}" oninput="updateNewWeekField('court_expense',this.value)"></div>
+          </div>
+          <div class="field-grid">
+            <div><label>活動支出</label><input type="number" value="${newWeekDraft.activity_expense}" oninput="updateNewWeekField('activity_expense',this.value)"></div>
+            <div><label>活動備註</label><input type="text" value="${newWeekDraft.activity_note}" oninput="updateNewWeekField('activity_note',this.value)"></div>
+          </div>
+
+          <div class="save-row">
+            <span class="save-status" id="newweek-status"></span>
+            <button onclick="cancelNewWeek()">取消</button>
+            <button class="btn-primary" onclick="submitNewWeek()">新增這週</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+async function submitNewWeek() {
+  const statusEl = document.getElementById('newweek-status');
+  if (!newWeekDraft.week_date) { statusEl.textContent = '請先選擇日期'; return; }
+  const exists = allWeeks.some(w => String(w.week_date) === newWeekDraft.week_date);
+  if (exists) { statusEl.textContent = '這個日期已經有紀錄了,請改到週明細裡編輯'; return; }
+
+  statusEl.textContent = '新增中…';
+  try {
+    await apiPost('saveWeek', newWeekDraft);
+    statusEl.textContent = '已新增';
+    const savedMonth = newWeekDraft.week_date.slice(0, 7);
+    newWeekDraft = null;
+    document.getElementById('newWeekCard').innerHTML = '';
+    document.getElementById('newWeekTrigger').style.display = 'block';
+
+    const weeksRes = await apiGet('getWeeks');
+    allWeeks = weeksRes.weeks || [];
+    allWeeks.forEach(w => { w.__orig = w.week_date; });
+    const months = getMonthsFromWeeks();
+    populateMonthSelect(months);
+    document.getElementById('monthSelect').value = savedMonth;
+    await loadMembersFor(savedMonth);
+    saveCache();
+    renderMonth(savedMonth);
+  } catch (err) {
+    statusEl.textContent = '新增失敗:' + err.message;
+  }
+}
+
+function renderMonth(month, keepOpenIdx, skipChartRedraw) {
+  currentMonth = month;
+  const weeks = allWeeks.filter(w => String(w.week_date).slice(0,7) === month).sort((a,b) => String(b.week_date).localeCompare(String(a.week_date)));
+  document.getElementById('monthLabel').textContent = month.slice(0,4) + '年' + month.slice(5,7) + '月';
+
+  const members = monthlyMembers[month] || [];
+  const feeMap = {};
+  members.forEach(m => { feeMap[m.name] = Number(m.weekly_fee) || 0; });
+  const defaultFee = members.length ? Number(members[0].weekly_fee) || 210 : 210;
+  const allKnownNames = [...new Set([...members.map(m => m.name), ...weeks.flatMap(w => [...parseNames(w.present_names), ...parseNames(w.leave_names)])])];
+
+  // 月繳名單裡如果有人這週還沒被明確列入出席或請假,預設當作出席(打勾),
+  // 並同步寫回 w.present_names,讓總覽數字、圖表、卡片顯示三處保持一致
+  weeks.forEach(w => {
+    const present = parseNames(w.present_names);
+    const leave = parseNames(w.leave_names);
+    const untracked = allKnownNames.filter(n => !present.includes(n) && !leave.includes(n));
+    if (untracked.length) {
+      w.present_names = [...present, ...untracked].join(',');
+    }
+  });
+
+  let totalIncome = 0, totalExpense = 0, totalAtt = 0;
+  weeks.forEach(w => {
+    const present = parseNames(w.present_names);
+    const leave = parseNames(w.leave_names);
+    const dropins = parseNames(w.dropin_names);
+    const monthlyInc = [...present, ...leave].reduce((s, n) => s + (feeMap[n] ?? weekFallbackFee(w, defaultFee)), 0);
+    const leaveDed = leave.reduce((s, n) => s + (feeMap[n] ?? weekFallbackFee(w, defaultFee)), 0);
+    const dropinInc = dropins.length * (Number(w.dropin_fee) || 0);
+    const activityIncome = Number(w.activity_income) || 0;
+    totalIncome += monthlyInc - leaveDed + dropinInc + activityIncome;
+    totalExpense += ballExpenseOf(w) + (Number(w.court_expense) || 0) + (Number(w.activity_expense) || 0);
+    totalAtt += present.length + dropins.length;
+  });
+  const avgAtt = weeks.length ? Math.round(totalAtt / weeks.length) : 0;
+  document.getElementById('summaryCards').innerHTML = summaryCardsHTML(totalIncome, totalExpense, '平均出席', avgAtt + '人');
+
+  if (weeks.length === 0) {
+    document.getElementById('weekCards').innerHTML = '<div class="empty-state">這個月還沒有任何週紀錄</div>';
+    clearChartSkeleton();
+    document.getElementById('mainChart').style.display = 'none';
+    if (chart) { chart.destroy(); chart = null; }
+    return;
+  }
+
+  const isAdmin = role === 'admin';
+
+  document.getElementById('weekCards').innerHTML = weeks.map((w, idx) => {
+    let present = parseNames(w.present_names);
+    let leave = parseNames(w.leave_names);
+    const dropins = parseNames(w.dropin_names);
+
+    // 月繳名單裡如果有人這週還沒被明確列入出席或請假,預設當作出席(打勾),
+    // 並同步寫回 w.present_names,讓畫面顯示跟之後儲存的資料一致
+    const untracked = allKnownNames.filter(n => !present.includes(n) && !leave.includes(n));
+    if (untracked.length) {
+      present = [...present, ...untracked];
+      w.present_names = present.join(',');
+    }
+
+    const ballExp = ballExpenseOf(w);
+    const court = Number(w.court_expense) || 0;
+    const activityExp = Number(w.activity_expense) || 0;
+    const activityInc = Number(w.activity_income) || 0;
+    const dropinFee = Number(w.dropin_fee) || 0;
+    const monthlyInc = [...present, ...leave].reduce((s, n) => s + (feeMap[n] ?? weekFallbackFee(w, defaultFee)), 0);
+    const leaveDed = leave.reduce((s, n) => s + (feeMap[n] ?? weekFallbackFee(w, defaultFee)), 0);
+    const dropinInc = dropins.length * dropinFee;
+    const net = (monthlyInc - leaveDed + dropinInc + activityInc) - (ballExp + court + activityExp);
+    const weekLabel = String(w.week_date).slice(5);
+
+    const memberTagsView = present.length ? present.map(n => `<span class="tag">${n}</span>`).join('') : '<span style="font-size:12px;color:var(--text-muted);">無</span>';
+    const leaveTagsView = leave.length ? leave.map(n => `<span class="tag leave">${n}</span>`).join('') : '<span style="font-size:12px;color:var(--text-muted);">無</span>';
+    const dropinTagsView = dropins.length ? dropins.map(n => `<span class="tag dashed">${n}</span>`).join('') : '<span style="font-size:12px;color:var(--text-muted);">無</span>';
+
+    const editableMemberTags = allKnownNames.map(n => {
+      const isLeave = leave.includes(n);
+      return `<span class="tag clickable ${isLeave ? 'leave' : ''}" onclick="toggleMemberStatus(${idx},'${n}')">${isLeave ? '✕' : '✓'} ${n}</span>`;
+    }).join('');
+
+    const editableDropinTags = dropins.map(n => `<span class="tag dashed">${n}<span class="x" onclick="removeDropinName(${idx},'${n}')">✕</span></span>`).join('');
+
+    const bodyOpen = keepOpenIdx === idx;
+
+    return `
+    <div class="week-card">
+      <div class="week-header" onclick="toggleCard(${idx})">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span class="week-name">${weekLabel}</span>
+          <span class="week-meta">出席 月繳${present.length}·臨打${dropins.length}${leave.length ? ` · 請假${leave.length}` : ''}</span>
+          ${w.activity_note ? '📌' : ''}
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="net-amount" style="color:${net>0?'var(--success)':net<0?'var(--danger)':'inherit'};">${net>=0?'+':''}$${net.toLocaleString()}</span>
+          <span class="chevron" id="chev-${idx}" style="${bodyOpen ? 'transform:rotate(180deg);' : ''}">▾</span>
+        </div>
+      </div>
+      <div class="week-body" id="body-${idx}" style="${bodyOpen ? 'display:block;' : ''}">
+        <div class="detail-grid">
+          <div class="detail-row"><span style="color:var(--text-secondary);">月繳收入</span><span>$${monthlyInc.toLocaleString()}</span></div>
+          <div class="detail-row"><span style="color:var(--text-secondary);">球費</span><span>$${ballExp.toLocaleString()}(${w.balls_used || 0}顆)</span></div>
+          <div class="detail-row"><span style="color:var(--text-secondary);">請假扣除</span><span style="color:${leaveDed>0?'var(--danger)':'var(--text-muted)'};">${leaveDed>0?'-$'+leaveDed.toLocaleString():'-'}</span></div>
+          <div class="detail-row"><span style="color:var(--text-secondary);">場地費</span><span>$${court.toLocaleString()}</span></div>
+          <div class="detail-row"><span style="color:var(--text-secondary);">臨打收入</span><span>$${dropinInc.toLocaleString()}</span></div>
+          <div class="detail-row"><span style="color:var(--text-secondary);">活動支出</span><span style="color:${activityExp>0?'var(--danger)':'var(--text-muted)'};">${activityExp>0?'$'+activityExp.toLocaleString():'-'}</span></div>
+          <div class="detail-row"><span style="color:var(--text-secondary);">活動收入</span><span>${activityInc>0?'$'+activityInc.toLocaleString():'-'}</span></div>
+        </div>
+
+        ${isAdmin ? `
+        <div class="admin-panel">
+          <div class="field-grid" style="margin-top:0;margin-bottom:10px;">
+            <div><label>週日期</label><input type="date" value="${pendingDateEdits[w.__orig || w.week_date] || w.week_date}" oninput="stageDateChange(${idx}, this.value)"></div>
+          </div>
+          <p class="label">🔓 月繳出席(點姓名切換出席/請假)</p>
+          <div>${editableMemberTags || '<span style="font-size:12px;color:var(--text-muted);">此月份尚無月繳名單,請先在 members 分頁建立</span>'}</div>
+
+          <p class="label" style="margin-top:10px;">臨打人員</p>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;">
+            ${editableDropinTags}
+            <input type="text" id="dropin-input-${idx}" placeholder="輸入姓名" onkeydown="handleDropinKey(${idx}, event)" style="width:100px;height:28px;font-size:12px;margin:2px 4px 2px 0;">
+            <button onclick="addDropinName(${idx})" style="padding:3px 8px;font-size:12px;height:28px;">+ 新增</button>
+          </div>
+
+          <div class="field-grid three">
+            <div><label>月繳費用</label><input type="number" value="${w.monthly_fee !== undefined && w.monthly_fee !== '' ? w.monthly_fee : defaultFee}" oninput="updateField(${idx},'monthly_fee',this.value)"></div>
+            <div><label>臨打費用</label><input type="number" value="${dropinFee}" oninput="updateField(${idx},'dropin_fee',this.value)"></div>
+            <div><label>活動收入</label><input type="number" value="${activityInc}" oninput="updateField(${idx},'activity_income',this.value)"></div>
+          </div>
+          <div class="field-grid three">
+            <div><label>用球顆數</label><input type="number" value="${w.balls_used || 0}" oninput="updateField(${idx},'balls_used',this.value)"></div>
+            <div><label>球價/桶(12顆)</label><input type="number" value="${w.price_per_tube || 0}" oninput="updateField(${idx},'price_per_tube',this.value)"></div>
+            <div><label>場地費</label><input type="number" value="${court}" oninput="updateField(${idx},'court_expense',this.value)"></div>
+          </div>
+          <div class="field-grid">
+            <div><label>活動支出</label><input type="number" value="${activityExp}" oninput="updateField(${idx},'activity_expense',this.value)"></div>
+            <div><label>活動備註</label><input type="text" value="${w.activity_note || ''}" oninput="updateField(${idx},'activity_note',this.value)"></div>
+          </div>
+
+          <div class="save-row">
+            <span class="save-status" id="save-status-${idx}"></span>
+            <button class="btn-primary" onclick="saveWeekRow(${idx})">儲存這週</button>
+          </div>
+        </div>` : `
+        <p style="font-size:11px;color:var(--text-muted);margin:8px 0 4px;">月繳出席 (${present.length})</p>
+        <div>${memberTagsView}</div>
+        <p style="font-size:11px;color:var(--text-muted);margin:8px 0 4px;">月繳請假 (${leave.length})</p>
+        <div>${leaveTagsView}</div>
+        <p style="font-size:11px;color:var(--text-muted);margin:8px 0 4px;">臨打出席 (${dropins.length})</p>
+        <div>${dropinTagsView}</div>
+        `}
+        ${w.activity_note ? `<div class="activity-note">${w.activity_note}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+
+  if (!skipChartRedraw) {
+    const labels = weeks.map(w => String(w.week_date).slice(5));
+    const incomeData = weeks.map(w => {
+      const present = parseNames(w.present_names);
+      const leave = parseNames(w.leave_names);
+      const dropins = parseNames(w.dropin_names);
+      const monthlyInc = [...present, ...leave].reduce((s, n) => s + (feeMap[n] ?? weekFallbackFee(w, defaultFee)), 0);
+      const leaveDed = leave.reduce((s, n) => s + (feeMap[n] ?? weekFallbackFee(w, defaultFee)), 0);
+      const dropinInc = dropins.length * (Number(w.dropin_fee) || 0);
+      return monthlyInc - leaveDed + dropinInc + (Number(w.activity_income) || 0);
+    });
+    const expenseData = weeks.map(w => ballExpenseOf(w) + (Number(w.court_expense) || 0) + (Number(w.activity_expense) || 0));
+    drawChart(labels, incomeData, expenseData, (i) => {
+      const card = document.querySelectorAll('.week-card')[i];
+      if (!card) return;
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const body = document.getElementById('body-' + i);
+      if (body.style.display !== 'block') toggleCard(i);
+    });
+  }
+}
+
+function renderYTD() {
+  document.getElementById('monthLabel').textContent = '年度至今';
+  const months = [...new Set(allWeeks.map(w => String(w.week_date).slice(0,7)))].sort();
+
+  const monthTotals = months.map(month => {
+    const weeks = allWeeks.filter(w => String(w.week_date).slice(0,7) === month);
+    const members = monthlyMembers[month] || [];
+    const feeMap = {};
+    members.forEach(m => { feeMap[m.name] = Number(m.weekly_fee) || 0; });
+    const defaultFee = members.length ? Number(members[0].weekly_fee) || 210 : 210;
+
+    let income = 0, expense = 0, att = 0;
+    weeks.forEach(w => {
+      const present = parseNames(w.present_names);
+      const leave = parseNames(w.leave_names);
+      const dropins = parseNames(w.dropin_names);
+      const monthlyInc = [...present, ...leave].reduce((s, n) => s + (feeMap[n] ?? weekFallbackFee(w, defaultFee)), 0);
+      const leaveDed = leave.reduce((s, n) => s + (feeMap[n] ?? weekFallbackFee(w, defaultFee)), 0);
+      income += monthlyInc - leaveDed + dropins.length * (Number(w.dropin_fee) || 0) + (Number(w.activity_income) || 0);
+      expense += ballExpenseOf(w) + (Number(w.court_expense) || 0) + (Number(w.activity_expense) || 0);
+      att += present.length + dropins.length;
+    });
+    return { month, income, expense, att };
+  });
+
+  const totalIncome = monthTotals.reduce((s, m) => s + m.income, 0);
+  const totalExpense = monthTotals.reduce((s, m) => s + m.expense, 0);
+  const totalAtt = monthTotals.reduce((s, m) => s + m.att, 0);
+  document.getElementById('summaryCards').innerHTML = summaryCardsHTML(totalIncome, totalExpense, '累計出席人次', totalAtt.toLocaleString());
+
+  document.getElementById('weekCards').innerHTML = monthTotals.map(mo => {
+    const net = mo.income - mo.expense;
+    return `
+    <div class="week-card">
+      <div class="week-header" style="cursor:default;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="week-name">${mo.month.slice(0,4)}年${mo.month.slice(5,7)}月</span>
+          <span class="week-meta">出席人次 ${mo.att}</span>
+        </div>
+        <span class="net-amount" style="color:${net>=0?'var(--success)':'var(--danger)'};">${net>=0?'+':''}$${net.toLocaleString()}</span>
+      </div>
+    </div>`;
+  }).join('');
+
+  const labels = monthTotals.map(m => m.month.slice(5,7) + '月');
+  const incomeData = monthTotals.map(m => m.income);
+  const expenseData = monthTotals.map(m => m.expense);
+  drawChart(labels, incomeData, expenseData, () => {});
+}
+
+function drawChart(labels, incomeData, expenseData, onClickBar) {
+  clearChartSkeleton();
+  if (chart) chart.destroy();
+  chart = new Chart(document.getElementById('mainChart'), {
+    type: 'bar',
+    data: { labels, datasets: [
+      { label:'收入', data:incomeData, backgroundColor:'#d4af5f', hoverBackgroundColor:'#e6c37a', borderRadius:4 },
+      { label:'支出', data:expenseData, backgroundColor:'#4a463c', hoverBackgroundColor:'#5c5748', borderRadius:4 }
+    ]},
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      onHover: (e, els) => { e.native.target.style.cursor = els.length ? 'pointer' : 'default'; },
+      onClick: (e, els) => { if (els.length) onClickBar(els[0].index); },
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, grid: { color: 'rgba(212,175,95,0.1)' }, ticks: { color: '#8a8474' } },
+        x: { grid: { display: false }, ticks: { color: '#8a8474' } }
+      }
+    }
+  });
+}
+
+init();
+</script>
+</body>
+</html>
