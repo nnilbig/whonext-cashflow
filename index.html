@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>WHONEXT 金流系統</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/3.44.0/tabler-icons.min.css">
 <style>
   :root {
     --bg: #0b0b0a;
@@ -52,10 +53,13 @@
 
   /* month nav */
   .month-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-  .nav-btn { width: 32px; height: 32px; border-radius: 50%; background: var(--surface); border-top: 1px solid var(--border-strong); display: flex; align-items: center; justify-content: center; cursor: pointer; border: none; color: var(--accent); flex-shrink: 0; }
-  .nav-btn:disabled { opacity: 0.3; cursor: default; }
-  .month-label { text-align: center; cursor: pointer; }
-  .month-label p:first-child { margin: 0; font-size: 17px; font-weight: 700; }
+  .nav-btn { width: 38px; height: 38px; border-radius: 50%; background: var(--surface-2); border: 0.5px solid var(--border-strong); display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--accent); flex-shrink: 0; font-size: 20px; transition: background 0.15s, transform 0.1s; }
+  .nav-btn:active { background: var(--accent-bg); transform: scale(0.94); }
+  .nav-btn:disabled { opacity: 0.25; cursor: default; background: var(--surface); }
+  .nav-btn:disabled:active { transform: none; }
+  .month-label { text-align: center; cursor: pointer; padding: 4px 14px; border-radius: 10px; }
+  .month-label:active { background: var(--surface-2); }
+  .month-label p:first-child { margin: 0; font-size: 18px; font-weight: 700; }
   .month-label p:last-child { margin: 1px 0 0; font-size: 11px; color: var(--text-muted); }
 
   /* balance hero card */
@@ -160,7 +164,7 @@
       </div>
       <div class="role-pill" id="rolePill" onclick="onRolePillClick()">
         <i class="ti ti-lock" id="roleIcon" style="font-size:13px;" aria-hidden="true"></i>
-        <span id="roleLabel">一般權限</span>
+        <span id="roleLabel">訪客</span>
       </div>
     </div>
   </div>
@@ -171,12 +175,12 @@
   </div>
 
   <div class="month-nav" id="monthNav">
-    <button class="nav-btn" id="prevMonthBtn" onclick="stepMonth(-1)"><i class="ti ti-chevron-left" aria-hidden="true"></i></button>
+    <button class="nav-btn" id="prevMonthBtn" onclick="stepMonth(-1)" aria-label="上一個月"><i class="ti ti-chevron-left" aria-hidden="true"></i></button>
     <div class="month-label" id="monthLabelWrap" onclick="openMonthPicker()">
       <p id="monthLabel">載入中…</p>
       <p>點擊選擇其他月份</p>
     </div>
-    <button class="nav-btn" id="nextMonthBtn" onclick="stepMonth(1)"><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
+    <button class="nav-btn" id="nextMonthBtn" onclick="stepMonth(1)" aria-label="下一個月"><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
   </div>
 
   <div id="heroCard"></div>
@@ -230,8 +234,8 @@
 <!-- 登入彈出頁 -->
 <div class="sheet-overlay centered" id="loginOverlay">
   <div class="sheet">
-    <p style="font-weight:700; font-size:16px; margin:0 0 4px; color:var(--accent);"><i class="ti ti-lock" style="font-size:15px; vertical-align:-1px;" aria-hidden="true"></i> 管理權限登入</p>
-    <p style="font-size:12px; color:var(--text-secondary); margin:0 0 16px;">請輸入隊長/球經帳號密碼</p>
+    <p style="font-weight:700; font-size:16px; margin:0 0 4px; color:var(--accent);"><i class="ti ti-lock" style="font-size:15px; vertical-align:-1px;" aria-hidden="true"></i> 管理員登入</p>
+    <p style="font-size:12px; color:var(--text-secondary); margin:0 0 16px;">請輸入帳號密碼</p>
     <div class="login-field">
       <label>帳號</label>
       <input type="text" id="loginUser" placeholder="輸入帳號">
@@ -247,7 +251,7 @@
 </div>
 
 <script>
-const API_URL = 'https://script.google.com/macros/s/AKfycbyYwdkusVFPdonemiGUKEK8bDM4m-syH4n5ytFme4C0-mY4xwyYjEKPqMxqgNvhUY3mWQ/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbxFA7CHjW_JNJ3XLXvtcoaYKQtZyaIBaoZRISLuB5IxMOR40zYsyIKqupep0M81VZc2rA/exec';
 const BALLS_PER_TUBE = 12;
 const AVATAR_COLLAPSE_THRESHOLD = 16;
 
@@ -377,7 +381,7 @@ async function init() {
 // -------- 角色切換 / 登入 --------
 function onRolePillClick() {
   if (role === 'admin') {
-    if (confirm('登出管理權限?')) setRole('member');
+    if (confirm('登出管理員?')) setRole('member');
   } else {
     document.getElementById('loginUser').value = '';
     document.getElementById('loginPass').value = '';
@@ -414,7 +418,7 @@ function setRole(r) {
   const pill = document.getElementById('rolePill');
   pill.classList.toggle('active', r === 'admin');
   document.getElementById('roleIcon').className = 'ti ' + (r === 'admin' ? 'ti-lock-open' : 'ti-lock');
-  document.getElementById('roleLabel').textContent = r === 'admin' ? '管理權限' : '一般權限';
+  document.getElementById('roleLabel').textContent = r === 'admin' ? '管理員' : '訪客';
   document.getElementById('fabAdd').classList.toggle('show', r === 'admin');
   document.getElementById('membersBtn').style.display = r === 'admin' ? 'flex' : 'none';
   if (r === 'admin') { prefetchNextWeekMembers(); resetIdleTimer(); }
@@ -432,7 +436,7 @@ function resetIdleTimer() {
     if (role === 'admin') {
       setRole('member');
       ['detailOverlay','membersOverlay','monthPickerOverlay'].forEach(id => closeSheet(id));
-      alert('閒置超過 10 分鐘,已自動登出管理權限');
+      alert('閒置超過 10 分鐘,已自動登出管理員');
     }
   }, IDLE_LOGOUT_MS);
 }
@@ -821,7 +825,7 @@ async function saveCurrentWeek() {
 async function openNewWeekSheet() {
   expandedGroups = {};
   const month = nextSundayISO().slice(0, 7);
-  await loadMembersFor(month);
+  await forceReloadMembersFor(month);
   const members = monthlyMembers[month] || [];
   newWeekDraft = {
     week_date: nextSundayISO(),
@@ -836,7 +840,7 @@ async function openNewWeekSheet() {
 function newWeekAllKnownNames() {
   const month = newWeekDraft.week_date.slice(0, 7);
   const members = monthlyMembers[month] || [];
-  return [...new Set([...members.map(m => m.name), ...allWeeks.flatMap(w => [...parseNames(w.present_names), ...parseNames(w.leave_names)])])];
+  return members.map(m => m.name);
 }
 function renderNewWeekSheetBody() {
   document.getElementById('sheetTitle').textContent = '新增週紀錄';
@@ -861,7 +865,7 @@ function renderNewWeekSheetBody() {
 
     <div class="group-card">
       <p class="group-title" style="color:var(--accent);">月繳(點頭像切換出席/請假)</p>
-      <div class="avatar-grid">${memberTags || ''}</div>
+      ${allNames.length ? `<div class="avatar-grid">${memberTags}</div>` : `<p style="font-size:12px;color:var(--text-muted);margin:0 0 8px;">這個月還沒有月繳名單</p><button class="add-btn" onclick="closeSheet('detailOverlay');openMembersSheet();">前往設定月繳名單</button>`}
     </div>
 
     <div class="group-card">
@@ -967,7 +971,7 @@ async function forceReloadMembersFor(month) {
 
 async function openMembersSheet() {
   membersDraftMonth = currentMonth;
-  await loadMembersFor(membersDraftMonth);
+  await forceReloadMembersFor(membersDraftMonth);
   membersDraft = (monthlyMembers[membersDraftMonth] || []).map(m => ({ name: m.name, weekly_fee: m.weekly_fee }));
   renderMembersSheetBody();
   openSheet('membersOverlay');
