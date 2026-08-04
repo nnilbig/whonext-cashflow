@@ -40,6 +40,9 @@
   h1 { font-size: 22px; font-weight: 700; margin: 0; }
   .sub { font-size: 12px; color: var(--text-secondary); margin: 2px 0 0; }
   input, button { font-family: inherit; }
+  input[type=text], input[type=number], input[type=date], input[type=password], select {
+    font-size: 16px; /* 手機瀏覽器(尤其 iOS Safari)點擊小於16px的輸入框會自動放大畫面,統一鎖在16px以上避免這個問題 */
+  }
 
   /* header */
   .top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
@@ -115,7 +118,7 @@
   .detail-row .dvalue { font-weight: 500; }
   .detail-row input[type=number], .detail-row input[type=text] {
     width: 100px; text-align: right; border: none; background: var(--surface-2); border-radius: 6px;
-    padding: 5px 8px; font-size: 13px; color: var(--text-primary);
+    padding: 5px 8px; color: var(--text-primary);
   }
   .detail-row input[type=text].note-input { width: 160px; text-align: left; }
 
@@ -131,12 +134,12 @@
   .chip.dropin { background: var(--info-bg); color: var(--info); }
 
   .field-row { margin-bottom: 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .name-input { flex: 1; min-width: 90px; height: 32px; border-radius: 8px; border: 0.5px solid var(--border); background: var(--surface-2); color: var(--text-primary); padding: 0 10px; font-size: 13px; }
+  .name-input { flex: 1; min-width: 90px; height: 32px; border-radius: 8px; border: 0.5px solid var(--border); background: var(--surface-2); color: var(--text-primary); padding: 0 10px; }
   .add-btn { padding: 6px 12px; font-size: 12px; border-radius: 8px; border: 0.5px solid var(--border); background: var(--surface-2); color: var(--text-primary); cursor: pointer; }
 
   /* login sheet */
   .login-field label { font-size: 12px; color: var(--text-muted); display: block; margin: 0 0 4px; }
-  .login-field input { width: 100%; height: 40px; border-radius: 10px; border: 0.5px solid var(--border); background: var(--surface-2); color: var(--text-primary); padding: 0 12px; font-size: 14px; margin-bottom: 12px; }
+  .login-field input { width: 100%; height: 40px; border-radius: 10px; border: 0.5px solid var(--border); background: var(--surface-2); color: var(--text-primary); padding: 0 12px; margin-bottom: 12px; }
   .login-error { display: none; font-size: 12px; color: var(--danger); margin: -4px 0 10px; }
 
   /* month picker sheet */
@@ -164,7 +167,7 @@
       </div>
       <div class="role-pill" id="rolePill" onclick="onRolePillClick()">
         <i class="ti ti-lock" id="roleIcon" style="font-size:13px;" aria-hidden="true"></i>
-        <span id="roleLabel">訪客</span>
+        <span id="roleLabel">管理員</span>
       </div>
     </div>
   </div>
@@ -251,7 +254,7 @@
 </div>
 
 <script>
-const API_URL = 'https://script.google.com/macros/s/AKfycbxFA7CHjW_JNJ3XLXvtcoaYKQtZyaIBaoZRISLuB5IxMOR40zYsyIKqupep0M81VZc2rA/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbyYwdkusVFPdonemiGUKEK8bDM4m-syH4n5ytFme4C0-mY4xwyYjEKPqMxqgNvhUY3mWQ/exec';
 const BALLS_PER_TUBE = 12;
 const AVATAR_COLLAPSE_THRESHOLD = 16;
 
@@ -418,7 +421,7 @@ function setRole(r) {
   const pill = document.getElementById('rolePill');
   pill.classList.toggle('active', r === 'admin');
   document.getElementById('roleIcon').className = 'ti ' + (r === 'admin' ? 'ti-lock-open' : 'ti-lock');
-  document.getElementById('roleLabel').textContent = r === 'admin' ? '管理員' : '訪客';
+  document.getElementById('roleLabel').textContent = r === 'admin' ? '登出' : '管理員';
   document.getElementById('fabAdd').classList.toggle('show', r === 'admin');
   document.getElementById('membersBtn').style.display = r === 'admin' ? 'flex' : 'none';
   if (r === 'admin') { prefetchNextWeekMembers(); resetIdleTimer(); }
@@ -708,6 +711,12 @@ function renderSheetBody() {
       <p class="amount" style="font-size:26px;color:${f.net>=0?'var(--accent)':'var(--danger)'};">${f.net>=0?'+':''}${fmt(f.net)}</p>
     </div>
 
+    ${isAdmin ? `
+    <div class="group-card">
+      <p class="group-title" style="color:var(--text-secondary);">日期</p>
+      <input type="date" value="${dateVal}" onchange="stageDate(this.value)" style="width:100%;height:36px;border-radius:8px;border:0.5px solid var(--border);background:var(--surface-2);color:var(--text-primary);padding:0 10px;">
+    </div>` : ''}
+
     ${showChipsOnly ? `
     <div class="group-card">
       <p class="group-title" style="color:var(--text-secondary);">出席 ${totalAtt}人</p>
@@ -754,7 +763,6 @@ function renderSheetBody() {
     ${isAdmin ? `
     <div class="group-card">
       <p class="group-title" style="color:var(--text-secondary);">管理設定</p>
-      <div class="detail-row"><span class="dlabel">週日期</span><input type="date" value="${dateVal}" oninput="stageDate(this.value)" style="width:140px;"></div>
       <div class="detail-row"><span class="dlabel">月繳費用</span><input type="number" value="${w.monthly_fee !== undefined && w.monthly_fee !== '' ? w.monthly_fee : ctx.defaultFee}" oninput="updateWeekField('monthly_fee',this.value)"></div>
       <div class="detail-row"><span class="dlabel">臨打費用</span><input type="number" value="${f.dropinFee}" oninput="updateWeekField('dropin_fee',this.value)"></div>
       <div class="detail-row"><span class="dlabel">用球價/桶</span><input type="number" value="${w.price_per_tube||0}" oninput="updateWeekField('price_per_tube',this.value)"></div>
@@ -1007,7 +1015,7 @@ function renderMembersSheetBody() {
       ${membersDraft.map((m, i) => `
         <div class="field-row" style="align-items:center;">
           <input type="text" class="name-input" value="${m.name}" placeholder="姓名" oninput="updateMemberDraft(${i},'name',this.value)">
-          <input type="number" value="${m.weekly_fee}" style="width:70px;height:32px;border-radius:8px;border:0.5px solid var(--border);background:var(--surface-2);color:var(--text-primary);padding:0 8px;font-size:13px;" oninput="updateMemberDraft(${i},'weekly_fee',this.value)">
+          <input type="number" value="${m.weekly_fee}" style="width:70px;height:32px;border-radius:8px;border:0.5px solid var(--border);background:var(--surface-2);color:var(--text-primary);padding:0 8px;" oninput="updateMemberDraft(${i},'weekly_fee',this.value)">
           <button class="add-btn" onclick="removeMemberRow(${i})" style="color:var(--danger);border-color:var(--danger-bg);">移除</button>
         </div>`).join('')}
       <button class="add-btn" style="margin-top:6px;" onclick="addMemberRow()">+ 新增會員</button>
