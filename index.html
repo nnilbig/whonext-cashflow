@@ -2,1051 +2,395 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>WHONEXT 金流系統</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/3.44.0/tabler-icons.min.css">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>WHONEXT UNIVERSE — 首頁</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="auth.css">
+<link rel="stylesheet" href="bottom-nav.css">
 <style>
-  :root {
-    --bg: #0b0b0a;
-    --surface: #151310;
-    --surface-2: #1b1814;
-    --surface-3: #201c17;
-    --border: rgba(212,175,95,0.16);
-    --border-strong: rgba(212,175,95,0.45);
-    --text-primary: #f3efe4;
-    --text-secondary: #8a8474;
-    --text-muted: #6b6658;
-    --accent: #d4af5f;
-    --accent-bg: rgba(212,175,95,0.12);
-    --danger: #e2685f;
-    --danger-bg: rgba(226,104,95,0.12);
-    --info: #6fa8d4;
-    --info-bg: rgba(111,168,212,0.12);
-    --success: #d4af5f;
-    --radius: 10px;
-    --skeleton: #221f19;
+  :root{
+    --n-accent:#9FB3C8; --n-glow:rgba(159,179,200,0.5);
+    --e-accent:#C9B79B; --e-glow:rgba(201,183,155,0.5);
+    --x-accent:#B9B9BD; --x-glow:rgba(185,185,189,0.5);
+    --t-accent:#E9E9E4; --t-glow:rgba(233,233,228,0.5);
+    --good:#7FD79A; --good-glow:rgba(127,215,154,0.35);
+    --warn:#E7A15A; --warn-glow:rgba(231,161,90,0.35);
+    --gold:#E4C97A; --gold-glow:rgba(228,201,122,0.35);
+
+    --bg:#000000;
+    --card:rgba(255,255,255,0.07);
+    --card-strong:rgba(255,255,255,0.13);
+    --line:rgba(255,255,255,0.14);
+    --label:#F5F5F7;
+    --secondary:rgba(235,235,245,0.62);
+    --tertiary:rgba(235,235,245,0.32);
+
+    --sf: -apple-system, BlinkMacSystemFont, "PingFang TC", "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+    --sf-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
   }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body {
-    margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
-    background: var(--bg);
-    color: var(--text-primary);
-    padding-bottom: 100px;
-    line-height: 1.5;
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; padding:0; height:100%; }
+  body{
+    background:
+      radial-gradient(ellipse at 15% -10%, rgba(159,179,200,0.09), transparent 45%),
+      radial-gradient(ellipse at 90% 105%, rgba(228,201,122,0.06), transparent 50%),
+      var(--bg);
+    color: var(--label);
+    font-family: var(--sf);
+    min-height:100dvh;
+    -webkit-font-smoothing:antialiased;
   }
-  .wrap { max-width: 480px; margin: 0 auto; padding: 20px 16px; }
-  h1 { font-size: 22px; font-weight: 700; margin: 0; }
-  .sub { font-size: 12px; color: var(--text-secondary); margin: 2px 0 0; }
-  input, button { font-family: inherit; }
-  input[type=text], input[type=number], input[type=date], input[type=password], select {
-    font-size: 16px; /* 手機瀏覽器(尤其 iOS Safari)點擊小於16px的輸入框會自動放大畫面,統一鎖在16px以上避免這個問題 */
+  a{ text-decoration:none; color:inherit; }
+  button{ font-family:inherit; cursor:pointer; border:none; background:none; color:inherit; }
+
+  .glass{
+    background: var(--card);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid var(--line);
+    border-radius: 22px;
   }
 
-  /* header */
-  .top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-  .role-pill { display: flex; align-items: center; gap: 5px; background: var(--surface); border: 0.5px solid var(--border); border-radius: 20px; padding: 6px 12px; font-size: 12px; color: var(--text-secondary); cursor: pointer; }
-  .role-pill.active { color: var(--accent); border-color: var(--border-strong); }
-
-  /* segmented control */
-  .segmented { background: var(--surface); border-radius: 10px; padding: 3px; display: flex; margin-bottom: 14px; }
-  .segmented .seg { flex: 1; padding: 7px 0; text-align: center; font-size: 13px; font-weight: 600; color: var(--text-secondary); border-radius: 8px; cursor: pointer; }
-  .segmented .seg.active { background: var(--surface-3); border-top: 1.5px solid var(--border-strong); color: var(--accent); }
-
-  /* month nav */
-  .month-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-  .nav-btn { width: 38px; height: 38px; border-radius: 50%; background: var(--surface-2); border: 0.5px solid var(--border-strong); display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--accent); flex-shrink: 0; font-size: 20px; transition: background 0.15s, transform 0.1s; }
-  .nav-btn:active { background: var(--accent-bg); transform: scale(0.94); }
-  .nav-btn:disabled { opacity: 0.25; cursor: default; background: var(--surface); }
-  .nav-btn:disabled:active { transform: none; }
-  .month-label { text-align: center; cursor: pointer; padding: 4px 14px; border-radius: 10px; }
-  .month-label:active { background: var(--surface-2); }
-  .month-label p:first-child { margin: 0; font-size: 18px; font-weight: 700; }
-  .month-label p:last-child { margin: 1px 0 0; font-size: 11px; color: var(--text-muted); }
-
-  /* balance hero card */
-  .hero { background: var(--surface); border-top: 1.5px solid var(--border-strong); border-radius: 18px; padding: 1.1rem 1.25rem; margin-bottom: 1.1rem; }
-  .hero .label { margin: 0 0 4px; font-size: 12px; color: var(--text-secondary); }
-  .hero .amount { margin: 0; font-size: 30px; font-weight: 700; color: var(--accent); letter-spacing: -0.01em; }
-  .hero-sub { display: flex; gap: 18px; margin-top: 12px; padding-top: 11px; border-top: 0.5px solid var(--border); flex-wrap: wrap; }
-  .hero-sub div p:first-child { margin: 0; font-size: 10px; color: var(--text-muted); }
-  .hero-sub div p:last-child { margin: 0; font-size: 14px; font-weight: 600; }
-
-  .chart-wrap { position: relative; width: 100%; height: 160px; margin-bottom: 1.1rem; }
-
-  /* week list */
-  .section-label { margin: 0 0 6px 4px; font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; }
-  .list-card { background: var(--surface); border-top: 1.5px solid var(--border-strong); border-radius: 14px; overflow: hidden; margin-bottom: 1.1rem; }
-  .list-row { display: flex; justify-content: space-between; align-items: center; padding: 0.8rem 1rem; border-bottom: 0.5px solid var(--border); cursor: pointer; }
-  .list-row:last-child { border-bottom: none; }
-  .list-row:active { background: var(--surface-2); }
-  .list-row .rdate { margin: 0; font-size: 14px; font-weight: 600; }
-  .list-row .rmeta { margin: 2px 0 0; font-size: 11px; color: var(--text-secondary); }
-  .list-row .ramount { font-size: 14px; font-weight: 600; }
-  .chev { color: var(--text-muted); font-size: 15px; margin-left: 6px; }
-  .empty-state { text-align: center; color: var(--text-muted); font-size: 13px; padding: 40px 0; }
-
-  /* floating action button */
-  .fab { position: fixed; right: 20px; bottom: 24px; width: 54px; height: 54px; border-radius: 50%; background: var(--accent); color: #1b1611; display: none; align-items: center; justify-content: center; border: none; cursor: pointer; z-index: 20; font-size: 26px; }
-  .fab.show { display: flex; }
-
-  /* bottom sheet */
-  .sheet-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 30; align-items: flex-end; justify-content: center; }
-  .sheet-overlay.show { display: flex; }
-  .sheet-overlay.centered { align-items: center; padding: 20px; }
-  .sheet { background: var(--bg); border-radius: 20px 20px 0 0; width: 100%; max-width: 480px; max-height: 88vh; overflow-y: auto; padding: 0.9rem 1.1rem 1.6rem; }
-  .sheet-overlay.centered .sheet { border-radius: 18px; max-width: 340px; max-height: 90vh; }
-  .sheet-handle { width: 36px; height: 5px; background: var(--border-strong); border-radius: 3px; margin: 0 auto 0.9rem; }
-  .sheet-header { display: flex; align-items: center; margin-bottom: 1rem; }
-  .sheet-back { font-size: 15px; color: var(--accent); background: none; border: none; cursor: pointer; padding: 4px 0; }
-  .sheet-title { flex: 1; text-align: center; margin: 0; font-size: 16px; font-weight: 700; }
-  .sheet-spacer { width: 44px; flex-shrink: 0; }
-
-  .group-card { background: var(--surface); border-top: 1.5px solid var(--border-strong); border-radius: 14px; padding: 0.9rem 1rem; margin-bottom: 0.9rem; }
-  .group-title { margin: 0 0 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
-  .avatar-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px 6px; }
-  .avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 11px; margin: 0 auto; cursor: default; }
-  .avatar.clickable { cursor: pointer; }
-  .avatar-cell { text-align: center; }
-  .avatar-cell p { margin: 3px 0 0; font-size: 9px; color: var(--text-muted); }
-  .add-avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--surface-2); border: 1px dashed var(--border-strong); display: flex; align-items: center; justify-content: center; color: var(--text-muted); cursor: pointer; margin: 0 auto; }
-
-  .detail-row { display: flex; justify-content: space-between; align-items: center; padding: 0.65rem 0; border-bottom: 0.5px solid var(--border); font-size: 13px; }
-  .detail-row:last-child { border-bottom: none; }
-  .detail-row .dlabel { color: var(--text-secondary); }
-  .detail-row .dvalue { font-weight: 500; }
-  .detail-row input[type=number], .detail-row input[type=text] {
-    width: 100px; text-align: right; border: none; background: var(--surface-2); border-radius: 6px;
-    padding: 5px 8px; color: var(--text-primary);
+  /* ---------- NAV ---------- */
+  .navbar{
+    position:sticky; top:0; z-index:30;
+    padding-top: max(10px, env(safe-area-inset-top));
+    background: rgba(0,0,0,0.55);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border-bottom: 1px solid var(--line);
   }
-  .detail-row input[type=text].note-input { width: 160px; text-align: left; }
+  .nav-inner{
+    max-width: 640px; margin:0 auto;
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 10px 16px 12px;
+  }
+  .nav-title .eyebrow{ font-size:11px; font-weight:700; letter-spacing:.22em; color:var(--tertiary); text-transform:uppercase; }
+  .nav-title h1{ margin:1px 0 0; font-size:20px; font-weight:800; letter-spacing:-.01em; }
 
-  .save-bar { display: flex; gap: 8px; margin-top: 0.5rem; }
-  .btn { flex: 1; padding: 0.8rem; border-radius: 12px; font-size: 14px; font-weight: 600; border: 0.5px solid var(--border); background: var(--surface); color: var(--text-primary); cursor: pointer; }
-  .btn-primary { background: var(--accent); color: #1b1611; border-color: var(--accent); }
-  .save-status { font-size: 11px; color: var(--text-muted); text-align: center; margin-top: 8px; min-height: 14px; }
+  .wrap{
+    max-width: 640px; margin:0 auto; width:100%;
+    padding: 20px 16px calc(96px + env(safe-area-inset-bottom));
+  }
 
-  .status-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-  .chip { font-size: 10px; font-weight: 600; padding: 3px 9px; border-radius: 20px; }
-  .chip.present { background: var(--accent-bg); color: var(--accent); }
-  .chip.leave { background: var(--danger-bg); color: var(--danger); }
-  .chip.dropin { background: var(--info-bg); color: var(--info); }
+  /* ---------- HERO ---------- */
+  .hero{ padding: 2px 4px 22px; }
+  .hero .hero-eyebrow{
+    font-size:11px; font-weight:700; letter-spacing:.22em; color:var(--gold);
+    text-transform:uppercase; margin-bottom:10px;
+  }
+  .hero .wordmark{
+    font-family:'Archivo Black', var(--sf); font-weight:400; letter-spacing:.1em;
+    font-size: clamp(26px,7vw,34px); margin-bottom:8px;
+  }
 
-  .field-row { margin-bottom: 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-  .name-input { flex: 1; min-width: 90px; height: 32px; border-radius: 8px; border: 0.5px solid var(--border); background: var(--surface-2); color: var(--text-primary); padding: 0 10px; }
-  .add-btn { padding: 6px 12px; font-size: 12px; border-radius: 8px; border: 0.5px solid var(--border); background: var(--surface-2); color: var(--text-primary); cursor: pointer; }
+  /* ---------- EVENTS ---------- */
+  .section-label{
+    font-size:11px; font-weight:700; letter-spacing:.18em; color:var(--tertiary);
+    text-transform:uppercase; margin: 6px 4px 12px;
+  }
 
-  /* login sheet */
-  .login-field label { font-size: 12px; color: var(--text-muted); display: block; margin: 0 0 4px; }
-  .login-field input { width: 100%; height: 40px; border-radius: 10px; border: 0.5px solid var(--border); background: var(--surface-2); color: var(--text-primary); padding: 0 12px; margin-bottom: 12px; }
-  .login-error { display: none; font-size: 12px; color: var(--danger); margin: -4px 0 10px; }
+  .event-list{ display:flex; flex-direction:column; gap:12px; margin-bottom:26px; }
+  .event-card{
+    display:flex; gap:14px; padding:16px;
+  }
+  .event-date{
+    width:52px; flex-shrink:0; text-align:center;
+    padding: 8px 0; border-radius:14px;
+    background: rgba(255,255,255,0.05); border:1px solid var(--line);
+    font-family: var(--sf-mono);
+  }
+  .event-date .ed-month{ font-size:10px; font-weight:700; color:var(--tertiary); letter-spacing:.05em; }
+  .event-date .ed-day{ font-size:22px; font-weight:800; line-height:1.2; }
+  .event-date .ed-weekday{ font-size:10px; color:var(--secondary); }
 
-  /* month picker sheet */
-  .month-list-item { padding: 0.8rem 0.5rem; border-bottom: 0.5px solid var(--border); font-size: 14px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
-  .month-list-item:last-child { border-bottom: none; }
-  .month-list-item.current { color: var(--accent); font-weight: 600; }
+  .event-body{ flex:1; min-width:0; }
+  .event-title-row{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; }
+  .event-title{ font-size:15px; font-weight:800; letter-spacing:-.005em; }
+  .event-status{
+    font-size:10px; font-weight:700; padding:3px 9px; border-radius:999px; flex-shrink:0; white-space:nowrap;
+    cursor:default;
+  }
+  .event-status.open{ background: rgba(127,215,154,0.15); color: var(--good); }
+  .event-status.full{ background: rgba(231,161,90,0.15); color: var(--warn); }
+  body.is-admin .event-status{ cursor:pointer; box-shadow: inset 0 0 0 1px currentColor; }
+  body.is-admin .event-status:active{ opacity:.7; }
+  .event-meta{ font-size:12.5px; color:var(--secondary); line-height:1.5; font-family: var(--sf-mono); }
+  .event-meta .sep{ color:var(--tertiary); margin:0 6px; }
 
-  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
-  .skeleton { background: var(--skeleton); border-radius: var(--radius); animation: pulse 1.4s ease-in-out infinite; }
-  .skeleton-hero { height: 120px; margin-bottom: 1.1rem; }
-  .skeleton-row { height: 56px; margin-bottom: 8px; }
+  .event-edit-btn{
+    margin-top:10px;
+    font-size:11px; font-weight:700; padding:6px 12px; border-radius:999px;
+    border:1px solid var(--line); color: var(--secondary); background: rgba(255,255,255,0.03);
+  }
+
+  .event-empty{ padding:28px 18px; text-align:center; font-size:13px; color:var(--tertiary); }
+
+  .wordmark-footer{
+    text-align:center; margin: 24px 0 6px;
+    font-family:'Archivo Black', var(--sf); font-size:12px; letter-spacing:.16em; color: var(--tertiary);
+  }
+
+  /* ---------- EDIT SHEET ---------- */
+  .edit-title{ font-size:16px; font-weight:800; margin-bottom:16px; color:var(--label); }
+  .edit-field-label{ font-size:11px; color:var(--tertiary); margin: 0 2px 6px; }
+  .edit-input{
+    width:100%; box-sizing:border-box;
+    font-family: var(--sf-mono); font-size:16px; color: var(--label);
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--line); border-radius: 12px;
+    padding: 11px 14px; margin-bottom:14px;
+  }
+  .edit-input:focus{ outline:none; border-color: rgba(255,255,255,0.32); }
+  .edit-actions{ display:flex; gap:8px; margin-top:2px; }
+  .edit-actions button{
+    flex:1; font-size:13px; font-weight:700; padding:10px 0; border-radius:12px;
+  }
+  .edit-cancel{ background: rgba(255,255,255,0.05); border:1px solid var(--line); color: var(--secondary); }
+  .edit-save{ background: var(--label); color:#000; }
+
+  .toast{
+    position:fixed; bottom: max(24px, env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%) translateY(20px);
+    max-width: calc(100vw - 32px);
+    background: rgba(30,30,32,0.92);
+    backdrop-filter: blur(16px);
+    color: var(--label); font-size:13.5px; padding:11px 20px;
+    border: 1px solid var(--line);
+    border-radius: 999px; opacity:0; transition: all .3s ease; pointer-events:none; z-index:200;
+    text-align:center;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="top-row">
-    <div>
-      <h1>球隊收支</h1>
-      <p class="sub" id="apiStatus">連線中…</p>
-    </div>
-    <div style="display:flex; align-items:center; gap:8px;">
-      <div class="role-pill" id="membersBtn" style="display:none;" onclick="openMembersSheet()">
-        <i class="ti ti-users" style="font-size:13px;" aria-hidden="true"></i>
-        <span>月繳名單</span>
+
+  <div class="navbar">
+    <div class="nav-inner">
+      <div class="nav-title">
+        <div class="eyebrow">WHONEXT</div>
+        <h1>UNIVERSE</h1>
       </div>
-      <div class="role-pill" id="rolePill" onclick="onRolePillClick()">
-        <i class="ti ti-lock" id="roleIcon" style="font-size:13px;" aria-hidden="true"></i>
-        <span id="roleLabel">管理員</span>
+      <div class="nav-role">
+        <div class="role-toggle">
+          <button class="active" data-role="player">球員</button>
+          <button data-role="admin">管理員</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <div class="segmented">
-    <div class="seg active" id="segMonth" onclick="switchSeg('month')">按月</div>
-    <div class="seg" id="segYtd" onclick="switchSeg('ytd')">年度至今</div>
-  </div>
+  <div class="wrap">
 
-  <div class="month-nav" id="monthNav">
-    <button class="nav-btn" id="prevMonthBtn" onclick="stepMonth(-1)" aria-label="上一個月"><i class="ti ti-chevron-left" aria-hidden="true"></i></button>
-    <div class="month-label" id="monthLabelWrap" onclick="openMonthPicker()">
-      <p id="monthLabel">載入中…</p>
-      <p>點擊選擇其他月份</p>
-    </div>
-    <button class="nav-btn" id="nextMonthBtn" onclick="stepMonth(1)" aria-label="下一個月"><i class="ti ti-chevron-right" aria-hidden="true"></i></button>
-  </div>
-
-  <div id="heroCard"></div>
-  <div class="chart-wrap"><canvas id="mainChart"></canvas></div>
-
-  <p class="section-label">每週紀錄</p>
-  <div id="weekList"></div>
-</div>
-
-<button class="fab" id="fabAdd" onclick="openNewWeekSheet()"><i class="ti ti-plus" aria-hidden="true"></i></button>
-
-<!-- 週詳情 / 新增週 彈出頁 -->
-<div class="sheet-overlay" id="detailOverlay">
-  <div class="sheet">
-    <div class="sheet-handle"></div>
-    <div class="sheet-header">
-      <button class="sheet-back" onclick="closeSheet('detailOverlay')">‹ 返回</button>
-      <p class="sheet-title" id="sheetTitle">週詳情</p>
-      <span class="sheet-spacer"></span>
-    </div>
-    <div id="sheetBody"></div>
-  </div>
-</div>
-
-<!-- 月繳名單管理彈出頁 -->
-<div class="sheet-overlay" id="membersOverlay">
-  <div class="sheet">
-    <div class="sheet-handle"></div>
-    <div class="sheet-header">
-      <button class="sheet-back" onclick="closeSheet('membersOverlay')">‹ 返回</button>
-      <p class="sheet-title" id="membersSheetTitle">月繳名單</p>
-      <span class="sheet-spacer"></span>
-    </div>
-    <div id="membersSheetBody"></div>
-  </div>
-</div>
-
-<!-- 月份選擇彈出頁 -->
-<div class="sheet-overlay" id="monthPickerOverlay">
-  <div class="sheet" style="max-height:70vh;">
-    <div class="sheet-handle"></div>
-    <div class="sheet-header">
-      <button class="sheet-back" onclick="closeSheet('monthPickerOverlay')">‹ 返回</button>
-      <p class="sheet-title">選擇月份</p>
-      <span class="sheet-spacer"></span>
-    </div>
-    <div id="monthPickerList"></div>
-  </div>
-</div>
-
-<!-- 登入彈出頁 -->
-<div class="sheet-overlay centered" id="loginOverlay">
-  <div class="sheet">
-    <p style="font-weight:700; font-size:16px; margin:0 0 4px; color:var(--accent);"><i class="ti ti-lock" style="font-size:15px; vertical-align:-1px;" aria-hidden="true"></i> 管理員登入</p>
-    <p style="font-size:12px; color:var(--text-secondary); margin:0 0 16px;">請輸入帳號密碼</p>
-    <div class="login-field">
-      <label>帳號</label>
-      <input type="text" id="loginUser" placeholder="輸入帳號">
-      <label>密碼</label>
-      <input type="password" id="loginPass" placeholder="輸入密碼" onkeydown="if(event.key==='Enter')submitLogin()">
-    </div>
-    <p class="login-error" id="loginError">帳號或密碼錯誤,請再試一次</p>
-    <div class="save-bar">
-      <button class="btn" onclick="closeSheet('loginOverlay')">取消</button>
-      <button class="btn btn-primary" id="loginSubmitBtn" onclick="submitLogin()">登入</button>
-    </div>
-  </div>
-</div>
-
-<script>
-const API_URL = 'https://script.google.com/macros/s/AKfycbyYwdkusVFPdonemiGUKEK8bDM4m-syH4n5ytFme4C0-mY4xwyYjEKPqMxqgNvhUY3mWQ/exec';
-const BALLS_PER_TUBE = 12;
-const AVATAR_COLLAPSE_THRESHOLD = 16;
-
-let role = 'member';
-let allWeeks = [];
-let monthlyMembers = {};
-let currentMonth = null;
-let viewMode = 'month'; // 'month' | 'ytd'
-let chart = null;
-let sheetContext = null; // { type: 'detail'|'new', weekIndex }
-let pendingDateEdits = {};
-let newWeekDraft = null;
-
-// -------- API --------
-async function apiGet(action, params) {
-  const url = new URL(API_URL);
-  url.searchParams.set('action', action);
-  if (params) Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
-  const res = await fetch(url.toString());
-  if (!res.ok) throw new Error('API 錯誤: ' + res.status);
-  return res.json();
-}
-async function apiPost(action, data) {
-  const res = await fetch(API_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ action, data })
-  });
-  return res.json();
-}
-
-function parseNames(str) { if (!str) return []; return String(str).split(',').map(s => s.trim()).filter(Boolean); }
-function ballExpenseOf(w) { return Math.round(((Number(w.balls_used) || 0) / BALLS_PER_TUBE) * (Number(w.price_per_tube) || 0)); }
-function weekFallbackFee(w, defaultFee) { return (w.monthly_fee !== undefined && w.monthly_fee !== '' && w.monthly_fee !== null) ? Number(w.monthly_fee) : defaultFee; }
-function fmt(n) { return (n < 0 ? '-' : '') + '$' + Math.abs(Math.round(n)).toLocaleString(); }
-
-// -------- 快取 --------
-const CACHE_KEY = 'team_account_dashboard_cache_v2';
-function saveCache() {
-  try {
-    const plainWeeks = allWeeks.map(({ __orig, ...rest }) => rest);
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ weeks: plainWeeks, members: monthlyMembers, cachedAt: Date.now() }));
-  } catch (err) {}
-}
-function loadCache() {
-  try { const raw = localStorage.getItem(CACHE_KEY); return raw ? JSON.parse(raw) : null; } catch (err) { return null; }
-}
-function getMonthsFromWeeks() { return [...new Set(allWeeks.map(w => String(w.week_date).slice(0, 7)))].sort(); }
-
-async function loadMembersFor(month) {
-  if (monthlyMembers[month]) return monthlyMembers[month];
-  try {
-    const res = await apiGet('getMembers', { month });
-    monthlyMembers[month] = res.members || [];
-  } catch (err) { monthlyMembers[month] = []; }
-  return monthlyMembers[month];
-}
-
-function nextSundayISO() {
-  const d = new Date();
-  const day = d.getDay();
-  d.setDate(d.getDate() + ((7 - day) % 7 || 7));
-  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-}
-function prefetchNextWeekMembers() {
-  const month = nextSundayISO().slice(0, 7);
-  if (!monthlyMembers[month]) loadMembersFor(month).catch(() => {});
-}
-
-// -------- 骨架畫面 --------
-function renderSkeleton() {
-  document.getElementById('heroCard').innerHTML = '<div class="skeleton skeleton-hero"></div>';
-  document.getElementById('weekList').innerHTML = Array(3).fill('<div class="skeleton skeleton-row"></div>').join('');
-  document.getElementById('monthLabel').textContent = '載入中…';
-  document.getElementById('mainChart').style.display = 'none';
-}
-
-// -------- 初始化 --------
-async function init() {
-  const cached = loadCache();
-  const hasCache = cached && Array.isArray(cached.weeks) && cached.weeks.length > 0;
-
-  if (hasCache) {
-    allWeeks = cached.weeks;
-    allWeeks.forEach(w => { w.__orig = w.week_date; });
-    monthlyMembers = cached.members || {};
-    const months = getMonthsFromWeeks();
-    currentMonth = months[months.length - 1];
-    renderMonth(currentMonth);
-    document.getElementById('apiStatus').textContent = '顯示上次資料,背景更新中…';
-    prefetchNextWeekMembers();
-  } else {
-    renderSkeleton();
-  }
-
-  try {
-    const weeksRes = await apiGet('getWeeks');
-    allWeeks = weeksRes.weeks || [];
-    allWeeks.forEach(w => { w.__orig = w.week_date; });
-    const months = getMonthsFromWeeks();
-
-    if (months.length === 0) {
-      document.getElementById('apiStatus').textContent = '已連線,但尚無資料';
-      document.getElementById('monthLabel').textContent = '尚無資料';
-      document.getElementById('weekList').innerHTML = '<div class="empty-state">weeks 分頁目前沒有資料</div>';
-      document.getElementById('heroCard').innerHTML = '';
-      document.getElementById('mainChart').style.display = 'none';
-      return;
-    }
-
-    if (!currentMonth || !months.includes(currentMonth)) currentMonth = months[months.length - 1];
-    await loadMembersFor(currentMonth);
-    renderMonth(currentMonth);
-    document.getElementById('apiStatus').textContent = '已連線,共讀取 ' + allWeeks.length + ' 筆週紀錄';
-    saveCache();
-    prefetchNextWeekMembers();
-  } catch (err) {
-    document.getElementById('apiStatus').textContent = hasCache ? ('更新失敗,顯示上次資料:' + err.message) : ('連線失敗:' + err.message);
-    if (!hasCache) {
-      document.getElementById('weekList').innerHTML = '<div class="empty-state">無法連上 API,請確認網址與部署設定</div>';
-      document.getElementById('mainChart').style.display = 'none';
-    }
-    console.error(err);
-  }
-}
-
-// -------- 角色切換 / 登入 --------
-function onRolePillClick() {
-  if (role === 'admin') {
-    if (confirm('登出管理員?')) setRole('member');
-  } else {
-    document.getElementById('loginUser').value = '';
-    document.getElementById('loginPass').value = '';
-    document.getElementById('loginError').style.display = 'none';
-    openSheet('loginOverlay');
-  }
-}
-async function submitLogin() {
-  const u = document.getElementById('loginUser').value.trim();
-  const p = document.getElementById('loginPass').value;
-  if (!u || !p) return;
-  const btn = document.getElementById('loginSubmitBtn');
-  const errorEl = document.getElementById('loginError');
-  errorEl.style.display = 'none';
-  btn.disabled = true; btn.textContent = '驗證中…';
-  try {
-    const res = await apiPost('login', { username: u, password: p });
-    if (res && res.success) {
-      closeSheet('loginOverlay');
-      setRole('admin');
-    } else {
-      errorEl.textContent = '帳號或密碼錯誤,請再試一次';
-      errorEl.style.display = 'block';
-    }
-  } catch (err) {
-    errorEl.textContent = '驗證失敗:' + err.message;
-    errorEl.style.display = 'block';
-  } finally {
-    btn.disabled = false; btn.textContent = '登入';
-  }
-}
-function setRole(r) {
-  role = r;
-  const pill = document.getElementById('rolePill');
-  pill.classList.toggle('active', r === 'admin');
-  document.getElementById('roleIcon').className = 'ti ' + (r === 'admin' ? 'ti-lock-open' : 'ti-lock');
-  document.getElementById('roleLabel').textContent = r === 'admin' ? '登出' : '管理員';
-  document.getElementById('fabAdd').classList.toggle('show', r === 'admin');
-  document.getElementById('membersBtn').style.display = r === 'admin' ? 'flex' : 'none';
-  if (r === 'admin') { prefetchNextWeekMembers(); resetIdleTimer(); }
-  else { clearTimeout(idleTimer); }
-  renderCurrentView();
-}
-
-// -------- 閒置自動登出(管理權限 10 分鐘無操作自動登出) --------
-const IDLE_LOGOUT_MS = 10 * 60 * 1000;
-let idleTimer = null;
-function resetIdleTimer() {
-  if (role !== 'admin') return;
-  clearTimeout(idleTimer);
-  idleTimer = setTimeout(() => {
-    if (role === 'admin') {
-      setRole('member');
-      ['detailOverlay','membersOverlay','monthPickerOverlay'].forEach(id => closeSheet(id));
-      alert('閒置超過 10 分鐘,已自動登出管理員');
-    }
-  }, IDLE_LOGOUT_MS);
-}
-['mousemove','keydown','click','touchstart','scroll'].forEach(evt => {
-  document.addEventListener(evt, resetIdleTimer, { passive: true });
-});
-
-// -------- Sheet 開關 --------
-function openSheet(id) { document.getElementById(id).classList.add('show'); }
-function closeSheet(id) { document.getElementById(id).classList.remove('show'); }
-
-// -------- 分段控制 / 月份導航 --------
-function switchSeg(mode) {
-  viewMode = mode;
-  document.getElementById('segMonth').classList.toggle('active', mode === 'month');
-  document.getElementById('segYtd').classList.toggle('active', mode === 'ytd');
-  document.getElementById('monthNav').style.display = mode === 'month' ? 'flex' : 'none';
-  renderCurrentView();
-}
-function renderCurrentView() {
-  if (viewMode === 'ytd') renderYTD(); else renderMonth(currentMonth);
-}
-function stepMonth(dir) {
-  const months = getMonthsFromWeeks();
-  const idx = months.indexOf(currentMonth);
-  const newIdx = idx + dir;
-  if (newIdx < 0 || newIdx >= months.length) return;
-  currentMonth = months[newIdx];
-  loadMembersFor(currentMonth).then(() => renderMonth(currentMonth));
-}
-function openMonthPicker() {
-  const months = getMonthsFromWeeks().slice().reverse();
-  document.getElementById('monthPickerList').innerHTML = months.map(m => `
-    <div class="month-list-item ${m === currentMonth ? 'current' : ''}" onclick="pickMonth('${m}')">
-      <span>${m.slice(0,4)}年${m.slice(5,7)}月</span>
-      ${m === currentMonth ? '<i class="ti ti-check" aria-hidden="true"></i>' : ''}
-    </div>`).join('');
-  openSheet('monthPickerOverlay');
-}
-function pickMonth(m) {
-  currentMonth = m;
-  closeSheet('monthPickerOverlay');
-  loadMembersFor(m).then(() => renderMonth(m));
-}
-
-// -------- 週資料存取 --------
-function weeksOfMonth(month) {
-  return allWeeks.filter(w => String(w.week_date).slice(0,7) === month).sort((a,b) => String(a.week_date).localeCompare(String(b.week_date)));
-}
-function computeWeekFinancials(w, feeMap, defaultFee) {
-  let present = parseNames(w.present_names);
-  let leave = parseNames(w.leave_names);
-  const dropins = parseNames(w.dropin_names);
-  const ballExp = ballExpenseOf(w);
-  const court = Number(w.court_expense) || 0;
-  const activityExp = Number(w.activity_expense) || 0;
-  const activityInc = Number(w.activity_income) || 0;
-  const dropinFee = Number(w.dropin_fee) || 0;
-  const monthlyInc = [...present, ...leave].reduce((s, n) => s + (feeMap[n] ?? weekFallbackFee(w, defaultFee)), 0);
-  const leaveDed = leave.reduce((s, n) => s + (feeMap[n] ?? weekFallbackFee(w, defaultFee)), 0);
-  const dropinInc = dropins.length * dropinFee;
-  const income = monthlyInc - leaveDed + dropinInc + activityInc;
-  const expense = ballExp + court + activityExp;
-  return { present, leave, dropins, ballExp, court, activityExp, activityInc, dropinFee, monthlyInc, leaveDed, dropinInc, income, expense, net: income - expense };
-}
-function monthContext(month) {
-  const weeks = weeksOfMonth(month);
-  const members = monthlyMembers[month] || [];
-  const feeMap = {};
-  members.forEach(m => { feeMap[m.name] = Number(m.weekly_fee) || 0; });
-  const defaultFee = members.length ? Number(members[0].weekly_fee) || 210 : 210;
-  const allKnownNames = [...new Set([...members.map(m => m.name), ...weeks.flatMap(w => [...parseNames(w.present_names), ...parseNames(w.leave_names)])])];
-  weeks.forEach(w => {
-    const present = parseNames(w.present_names);
-    const leave = parseNames(w.leave_names);
-    const untracked = allKnownNames.filter(n => !present.includes(n) && !leave.includes(n));
-    if (untracked.length) w.present_names = [...present, ...untracked].join(',');
-  });
-  return { weeks, members, feeMap, defaultFee, allKnownNames };
-}
-
-// -------- 主頁渲染 --------
-function heroCardHTML(income, expense, avgLabel, avgValue) {
-  const net = income - expense;
-  return `
     <div class="hero">
-      <p class="label">合計</p>
-      <p class="amount" style="color:${net>=0?'var(--accent)':'var(--danger)'};">${net>=0?'+':''}${fmt(net)}</p>
-      <div class="hero-sub">
-        <div><p>收入</p><p>${fmt(income)}</p></div>
-        <div><p>支出</p><p>${fmt(expense)}</p></div>
-        <div><p>${avgLabel}</p><p>${avgValue}</p></div>
+      <div class="hero-eyebrow">WHONEXT BADMINTON CLUB</div>
+      <div class="wordmark">WHONEXT B.C.</div>
+    </div>
+
+    <div class="section-label">近期賽事</div>
+    <div class="event-list" id="eventList"></div>
+
+    <div class="wordmark-footer">WHONEXT</div>
+
+  </div>
+
+  <div class="auth-overlay" id="eventEditOverlay">
+    <div class="auth-box">
+      <div class="edit-title">編輯賽事</div>
+
+      <div class="edit-field-label">標題</div>
+      <input type="text" id="eventEditTitle" class="edit-input" placeholder="例如 例行練習賽">
+
+      <div class="edit-field-label">日期</div>
+      <input type="date" id="eventEditDate" class="edit-input">
+
+      <div class="edit-field-label">時間</div>
+      <input type="text" id="eventEditTime" class="edit-input" placeholder="例如 14:00–17:00">
+
+      <div class="edit-field-label">地點</div>
+      <input type="text" id="eventEditLocation" class="edit-input" placeholder="例如 林口高中體育館">
+
+      <div class="edit-actions">
+        <button type="button" class="edit-cancel" id="eventEditCancel">取消</button>
+        <button type="button" class="edit-save" id="eventEditSave">儲存</button>
       </div>
-    </div>`;
-}
+    </div>
+  </div>
 
-function renderMonth(month) {
-  currentMonth = month;
-  viewMode = 'month';
-  const ctx = monthContext(month);
-  document.getElementById('monthLabel').textContent = month.slice(0,4) + '年' + month.slice(5,7) + '月';
+  <div class="toast" id="toast"></div>
 
-  const months = getMonthsFromWeeks();
-  const idx = months.indexOf(month);
-  document.getElementById('prevMonthBtn').disabled = idx <= 0;
-  document.getElementById('nextMonthBtn').disabled = idx >= months.length - 1;
+<script src="backend.js"></script>
+<script src="auth.js"></script>
+<script src="bottom-nav.js"></script>
+<script>
+  // 進首頁時背景暖機常用資料，讓子頁面（如球員名冊、球隊錢包、排行榜）
+  // 切換月份時能先讀到 sessionStorage 快取、感覺是「秒開」。
+  apiPrefetch({ action:'getWeeks' });
+  apiPrefetch({ action:'getMembers' });
 
-  let totalIncome = 0, totalExpense = 0, totalAtt = 0;
-  ctx.weeks.forEach(w => {
-    const f = computeWeekFinancials(w, ctx.feeMap, ctx.defaultFee);
-    totalIncome += f.income; totalExpense += f.expense;
-    totalAtt += f.present.length + f.dropins.length;
-  });
-  const avgAtt = ctx.weeks.length ? Math.round(totalAtt / ctx.weeks.length) : 0;
-  document.getElementById('heroCard').innerHTML = heroCardHTML(totalIncome, totalExpense, '平均出席', avgAtt + '人');
+  // 賽事資料存在後端 events 分頁，status 只有兩種：
+  // open（開放報名中）／full（報名額滿），管理員可點擊狀態標籤切換。
+  let EVENTS = [];
+  let eventsLoaded = false;
+  const WEEKDAYS = ['日','一','二','三','四','五','六'];
+  const STATUS_LABEL = { open:'開放報名中', full:'報名額滿' };
 
-  if (ctx.weeks.length === 0) {
-    document.getElementById('weekList').innerHTML = '<div class="empty-state">這個月還沒有任何週紀錄</div>';
-    document.getElementById('mainChart').style.display = 'none';
-    if (chart) { chart.destroy(); chart = null; }
-    return;
+  function loadCachedEvents(){
+    const cached = getApiCache({ action:'getEvents' });
+    if(cached){ EVENTS = cached.events || []; eventsLoaded = true; }
+    return !!cached;
   }
 
-  document.getElementById('weekList').innerHTML = `<div class="list-card">` + ctx.weeks.map((w, idx2) => {
-    const f = computeWeekFinancials(w, ctx.feeMap, ctx.defaultFee);
-    const label = String(w.week_date).slice(5);
-    return `
-    <div class="list-row" onclick="openWeekSheet(${idx2})">
-      <div>
-        <p class="rdate">${label}${w.activity_note ? ' <i class="ti ti-note" style="font-size:12px;color:var(--text-muted);" aria-hidden="true"></i>' : ''}</p>
-        <p class="rmeta">出席${f.present.length + f.dropins.length}人 · 月繳${f.present.length}人 · 臨打${f.dropins.length}人${f.leave.length ? ' · 請假'+f.leave.length+'人' : ''}</p>
-      </div>
-      <div style="display:flex;align-items:center;">
-        <span class="ramount" style="color:${f.net>0?'var(--success)':f.net<0?'var(--danger)':'var(--text-secondary)'};">${f.net>=0?'+':''}${fmt(f.net)}</span>
-        <span class="chev">›</span>
-      </div>
-    </div>`;
-  }).join('') + `</div>`;
-
-  document.getElementById('mainChart').style.display = 'block';
-  const labels = ctx.weeks.map(w => String(w.week_date).slice(5));
-  const incomeData = ctx.weeks.map(w => computeWeekFinancials(w, ctx.feeMap, ctx.defaultFee).income);
-  const expenseData = ctx.weeks.map(w => computeWeekFinancials(w, ctx.feeMap, ctx.defaultFee).expense);
-  drawChart(labels, incomeData, expenseData, (i) => openWeekSheet(i));
-
-  saveCache();
-}
-
-function renderYTD() {
-  const months = getMonthsFromWeeks();
-  document.getElementById('monthLabel').textContent = '年度至今';
-
-  const monthTotals = months.map(month => {
-    const ctx = monthContext(month);
-    let income = 0, expense = 0, att = 0;
-    ctx.weeks.forEach(w => {
-      const f = computeWeekFinancials(w, ctx.feeMap, ctx.defaultFee);
-      income += f.income; expense += f.expense; att += f.present.length + f.dropins.length;
-    });
-    return { month, income, expense, att };
-  });
-
-  const totalIncome = monthTotals.reduce((s, m) => s + m.income, 0);
-  const totalExpense = monthTotals.reduce((s, m) => s + m.expense, 0);
-  const totalAtt = monthTotals.reduce((s, m) => s + m.att, 0);
-  document.getElementById('heroCard').innerHTML = heroCardHTML(totalIncome, totalExpense, '累計出席人次', totalAtt.toLocaleString());
-
-  document.getElementById('weekList').innerHTML = `<div class="list-card">` + monthTotals.map(mo => {
-    const net = mo.income - mo.expense;
-    return `
-    <div class="list-row" onclick="pickMonth('${mo.month}'); switchSeg('month');" style="cursor:pointer;">
-      <div>
-        <p class="rdate">${mo.month.slice(0,4)}年${mo.month.slice(5,7)}月</p>
-        <p class="rmeta">出席人次 ${mo.att}</p>
-      </div>
-      <div style="display:flex;align-items:center;">
-        <span class="ramount" style="color:${net>=0?'var(--success)':'var(--danger)'};">${net>=0?'+':''}${fmt(net)}</span>
-        <span class="chev">›</span>
-      </div>
-    </div>`;
-  }).join('') + `</div>`;
-
-  document.getElementById('mainChart').style.display = 'block';
-  const labels = monthTotals.map(m => m.month.slice(5,7) + '月');
-  drawChart(labels, monthTotals.map(m => m.income), monthTotals.map(m => m.expense), () => {});
-}
-
-function drawChart(labels, incomeData, expenseData, onClickBar) {
-  if (chart) chart.destroy();
-  chart = new Chart(document.getElementById('mainChart'), {
-    type: 'bar',
-    data: { labels, datasets: [
-      { label:'收入', data:incomeData, backgroundColor:'#d4af5f', hoverBackgroundColor:'#e6c37a', borderRadius:4 },
-      { label:'支出', data:expenseData, backgroundColor:'#4a463c', hoverBackgroundColor:'#5c5748', borderRadius:4 }
-    ]},
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      onHover: (e, els) => { e.native.target.style.cursor = els.length ? 'pointer' : 'default'; },
-      onClick: (e, els) => { if (els.length) onClickBar(els[0].index); },
-      plugins: { legend: { display: false } },
-      scales: {
-        y: { beginAtZero: true, grid: { color: 'rgba(212,175,95,0.1)' }, ticks: { color: '#8a8474', font:{size:10} } },
-        x: { grid: { display: false }, ticks: { color: '#8a8474', font:{size:10} } }
+  async function refreshEvents(){
+    try{
+      const result = await apiGet({ action:'getEvents' });
+      setApiCache({ action:'getEvents' }, result);
+      EVENTS = result.events || [];
+      eventsLoaded = true;
+      renderEvents();
+    } catch(e){
+      if(!eventsLoaded){
+        eventsLoaded = true; // 沒快取又讀取失敗，還是要跳出「載入中」狀態
+        renderEvents();
       }
     }
+  }
+
+  async function persistEvents(){
+    try{
+      await apiPost('saveEvents', EVENTS);
+      setApiCache({ action:'getEvents' }, { events: EVENTS });
+      return true;
+    } catch(e){
+      return false;
+    }
+  }
+
+  function renderEvents(){
+    const list = document.getElementById('eventList');
+    if(!eventsLoaded){
+      list.innerHTML = '<div class="event-empty glass">載入賽事中…</div>';
+      return;
+    }
+    if(!EVENTS.length){
+      list.innerHTML = '<div class="event-empty glass">目前沒有排定的賽事</div>';
+      return;
+    }
+    const order = EVENTS.map(function(ev, i){ return i; })
+      .sort(function(a, b){ return String(EVENTS[a].date).slice(0,10).localeCompare(String(EVENTS[b].date).slice(0,10)); });
+
+    list.innerHTML = order.map(function(i){
+      const ev = EVENTS[i];
+      const isoDate = String(ev.date).slice(0, 10);
+      const mm = isoDate.slice(5,7);
+      const dd = isoDate.slice(8,10);
+      const wd = WEEKDAYS[new Date(isoDate + 'T00:00:00').getDay()];
+      return '<div class="event-card glass">' +
+        '<div class="event-date">' +
+          '<div class="ed-month">' + mm + '月</div>' +
+          '<div class="ed-day">' + dd + '</div>' +
+          '<div class="ed-weekday">週' + wd + '</div>' +
+        '</div>' +
+        '<div class="event-body">' +
+          '<div class="event-title-row">' +
+            '<div class="event-title">' + ev.title + '</div>' +
+            '<button type="button" class="event-status ' + ev.status + '" data-index="' + i + '">' + STATUS_LABEL[ev.status] + '</button>' +
+          '</div>' +
+          '<div class="event-meta">' + ev.time + '<span class="sep">・</span>' + ev.location + '</div>' +
+          '<button type="button" class="event-edit-btn admin-only" data-index="' + i + '">編輯</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    list.querySelectorAll('.event-status').forEach(function(btn){
+      btn.addEventListener('click', async function(){
+        if(!document.body.classList.contains('is-admin')) return;
+        const ev = EVENTS[Number(btn.dataset.index)];
+        const prevStatus = ev.status;
+        ev.status = ev.status === 'open' ? 'full' : 'open';
+        renderEvents();
+        const ok = await persistEvents();
+        if(!ok){
+          ev.status = prevStatus;
+          renderEvents();
+          showToast('狀態更新失敗，請稍後再試');
+        }
+      });
+    });
+
+    list.querySelectorAll('.event-edit-btn').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        openEventEdit(Number(btn.dataset.index));
+      });
+    });
+  }
+
+  let editingIndex = null;
+
+  function openEventEdit(index){
+    editingIndex = index;
+    const ev = EVENTS[index];
+    document.getElementById('eventEditTitle').value = ev.title;
+    document.getElementById('eventEditDate').value = String(ev.date).slice(0, 10);
+    document.getElementById('eventEditTime').value = ev.time;
+    document.getElementById('eventEditLocation').value = ev.location;
+    document.getElementById('eventEditOverlay').classList.add('open');
+  }
+
+  function closeEventEdit(){
+    document.getElementById('eventEditOverlay').classList.remove('open');
+    editingIndex = null;
+  }
+
+  async function saveEventEdit(){
+    if(editingIndex === null) return;
+    const title = document.getElementById('eventEditTitle').value.trim();
+    const date = document.getElementById('eventEditDate').value;
+    const time = document.getElementById('eventEditTime').value.trim();
+    const location = document.getElementById('eventEditLocation').value.trim();
+    if(!title || !date || !time || !location){ showToast('請填寫完整資訊'); return; }
+
+    const ev = EVENTS[editingIndex];
+    const backup = Object.assign({}, ev);
+    ev.title = title;
+    ev.date = date;
+    ev.time = time;
+    ev.location = location;
+
+    const saveBtn = document.getElementById('eventEditSave');
+    saveBtn.disabled = true;
+    saveBtn.textContent = '儲存中…';
+    const ok = await persistEvents();
+    saveBtn.disabled = false;
+    saveBtn.textContent = '儲存';
+
+    if(ok){
+      renderEvents();
+      closeEventEdit();
+      showToast('已更新賽事資訊');
+    } else {
+      Object.assign(ev, backup);
+      showToast('儲存失敗，請稍後再試');
+    }
+  }
+
+  function showToast(msg){
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(()=> t.classList.remove('show'), 2200);
+  }
+
+  document.getElementById('eventEditCancel').addEventListener('click', closeEventEdit);
+  document.getElementById('eventEditSave').addEventListener('click', saveEventEdit);
+  document.getElementById('eventEditOverlay').addEventListener('click', function(e){
+    if(e.target.id === 'eventEditOverlay') closeEventEdit();
   });
-}
 
-// -------- 週詳情彈出頁 --------
-function openWeekSheet(idx2) {
-  expandedGroups = {};
-  sheetContext = { type: 'detail', weekIndex: idx2 };
-  renderSheetBody();
-  openSheet('detailOverlay');
-}
-function currentSheetWeek() {
-  const weeks = weeksOfMonth(currentMonth);
-  return weeks[sheetContext.weekIndex];
-}
-function avatarColorFor(status) {
-  if (status === 'leave') return { bg: 'var(--danger-bg)', color: 'var(--danger)' };
-  if (status === 'dropin') return { bg: 'var(--info-bg)', color: 'var(--info)' };
-  return { bg: 'var(--accent-bg)', color: 'var(--accent)' };
-}
-const AVATAR_COLS = 6;
-const AVATAR_ROWS_BEFORE_COLLAPSE = 2;
-const AVATAR_ROW_LIMIT = AVATAR_COLS * AVATAR_ROWS_BEFORE_COLLAPSE; // 12
-let expandedGroups = {};
-
-function avatarGroupHTML(names, status, isAdmin, onClickFn, groupKey) {
-  if (!names.length) return '<p style="font-size:12px;color:var(--text-muted);margin:0;">無</p>';
-  const c = avatarColorFor(status);
-  const collapsed = names.length > AVATAR_ROW_LIMIT && !expandedGroups[groupKey];
-  const shown = collapsed ? names.slice(0, AVATAR_ROW_LIMIT) : names;
-  const cells = shown.map(n => `
-    <div class="avatar-cell">
-      <div class="avatar ${isAdmin ? 'clickable' : ''}" style="background:${c.bg};color:${c.color};" ${isAdmin ? `onclick="${onClickFn}('${n}')"` : ''}>${n}</div>
-      <p>${n}</p>
-    </div>`).join('');
-  const moreCell = collapsed ? `
-    <div class="avatar-cell">
-      <div class="avatar" style="background:var(--surface-2);border:1px dashed var(--border-strong);color:var(--text-muted);cursor:pointer;" onclick="toggleGroupExpand('${groupKey}')">+${names.length - AVATAR_ROW_LIMIT}</div>
-      <p>展開</p>
-    </div>` : '';
-  return `<div class="avatar-grid">${cells}${moreCell}</div>`;
-}
-function toggleGroupExpand(key) {
-  expandedGroups[key] = true;
-  if (sheetContext && sheetContext.type === 'new') renderNewWeekSheetBody();
-  else renderSheetBody();
-}
-
-function renderSheetBody() {
-  const isAdmin = role === 'admin';
-  const w = currentSheetWeek();
-  const ctx = monthContext(currentMonth);
-  const f = computeWeekFinancials(w, ctx.feeMap, ctx.defaultFee);
-  const label = String(w.week_date).slice(5);
-  document.getElementById('sheetTitle').textContent = label + ' 這週';
-
-  const totalAtt = f.present.length + f.dropins.length;
-  const showChipsOnly = totalAtt > AVATAR_COLLAPSE_THRESHOLD;
-
-  const dateVal = pendingDateEdits[w.__orig || w.week_date] || w.week_date;
-
-  document.getElementById('sheetBody').innerHTML = `
-    <div class="hero" style="margin-bottom:0.9rem;">
-      <p class="label">本週合計</p>
-      <p class="amount" style="font-size:26px;color:${f.net>=0?'var(--accent)':'var(--danger)'};">${f.net>=0?'+':''}${fmt(f.net)}</p>
-    </div>
-
-    ${isAdmin ? `
-    <div class="group-card">
-      <p class="group-title" style="color:var(--text-secondary);">日期</p>
-      <input type="date" value="${dateVal}" onchange="stageDate(this.value)" style="width:100%;height:36px;border-radius:8px;border:0.5px solid var(--border);background:var(--surface-2);color:var(--text-primary);padding:0 10px;">
-    </div>` : ''}
-
-    ${showChipsOnly ? `
-    <div class="group-card">
-      <p class="group-title" style="color:var(--text-secondary);">出席 ${totalAtt}人</p>
-      <div class="status-chips">
-        <span class="chip present">月繳 ${f.present.length}</span>
-        ${f.leave.length ? `<span class="chip leave">請假 ${f.leave.length}</span>` : ''}
-        ${f.dropins.length ? `<span class="chip dropin">臨打 ${f.dropins.length}</span>` : ''}
-      </div>
-    </div>` : ''}
-
-    <div class="group-card">
-      <p class="group-title" style="color:var(--accent);">月繳 · ${f.present.length}人${isAdmin ? '(點頭像切換出席/請假)' : ''}</p>
-      ${avatarGroupHTML(f.present, 'present', isAdmin, 'toggleAttendance', 'present')}
-    </div>
-    ${(f.leave.length || isAdmin) ? `
-    <div class="group-card">
-      <p class="group-title" style="color:var(--danger);">請假 · ${f.leave.length}人</p>
-      ${avatarGroupHTML(f.leave, 'leave', isAdmin, 'toggleAttendance', 'leave')}
-    </div>` : ''}
-    <div class="group-card">
-      <p class="group-title" style="color:var(--info);">臨打 · ${f.dropins.length}人</p>
-      ${isAdmin ? `
-        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-          ${f.dropins.map(n => `<span class="avatar" style="background:var(--info-bg);color:var(--info);width:auto;height:auto;padding:6px 10px;border-radius:20px;cursor:pointer;" onclick="removeDropin('${n}')">${n} ✕</span>`).join('')}
-        </div>
-        <div class="field-row">
-          <input type="text" class="name-input" id="dropinInput" placeholder="輸入姓名" onkeydown="if(event.key==='Enter')addDropin()">
-          <button class="add-btn" onclick="addDropin()">+ 新增</button>
-        </div>` : avatarGroupHTML(f.dropins, 'dropin', false, '', 'dropin')}
-    </div>
-
-    <div class="group-card">
-      <p class="group-title" style="color:var(--text-secondary);">財務明細</p>
-      <div class="detail-row"><span class="dlabel">月繳收入</span><span class="dvalue">${fmt(f.monthlyInc)}</span></div>
-      <div class="detail-row"><span class="dlabel">請假扣除</span><span class="dvalue" style="color:${f.leaveDed>0?'var(--danger)':'var(--text-muted)'};">${f.leaveDed>0?'-'+fmt(f.leaveDed):'-'}</span></div>
-      <div class="detail-row"><span class="dlabel">臨打收入</span><span class="dvalue">${fmt(f.dropinInc)}</span></div>
-      <div class="detail-row"><span class="dlabel">活動收入</span>${isAdmin ? `<input type="number" value="${f.activityInc}" oninput="updateWeekField('activity_income',this.value)">` : `<span class="dvalue">${f.activityInc>0?fmt(f.activityInc):'-'}</span>`}</div>
-      <div class="detail-row"><span class="dlabel">${isAdmin ? '用球數(顆)' : '球費'}</span>${isAdmin ? `<input type="number" value="${w.balls_used||0}" oninput="updateWeekField('balls_used',this.value)">` : `<span class="dvalue">${fmt(f.ballExp)}</span>`}</div>
-      <div class="detail-row"><span class="dlabel">場地費</span>${isAdmin ? `<input type="number" value="${f.court}" oninput="updateWeekField('court_expense',this.value)">` : `<span class="dvalue">${fmt(f.court)}</span>`}</div>
-      <div class="detail-row"><span class="dlabel">活動支出</span>${isAdmin ? `<input type="number" value="${f.activityExp}" oninput="updateWeekField('activity_expense',this.value)">` : `<span class="dvalue" style="color:${f.activityExp>0?'var(--danger)':'var(--text-muted)'};">${f.activityExp>0?fmt(f.activityExp):'-'}</span>`}</div>
-      <div class="detail-row"><span class="dlabel">活動備註</span>${isAdmin ? `<input type="text" class="note-input" value="${w.activity_note||''}" oninput="updateWeekField('activity_note',this.value)">` : `<span class="dvalue">${w.activity_note || '-'}</span>`}</div>
-    </div>
-
-    ${isAdmin ? `
-    <div class="group-card">
-      <p class="group-title" style="color:var(--text-secondary);">管理設定</p>
-      <div class="detail-row"><span class="dlabel">月繳費用</span><input type="number" value="${w.monthly_fee !== undefined && w.monthly_fee !== '' ? w.monthly_fee : ctx.defaultFee}" oninput="updateWeekField('monthly_fee',this.value)"></div>
-      <div class="detail-row"><span class="dlabel">臨打費用</span><input type="number" value="${f.dropinFee}" oninput="updateWeekField('dropin_fee',this.value)"></div>
-      <div class="detail-row"><span class="dlabel">用球價/桶</span><input type="number" value="${w.price_per_tube||0}" oninput="updateWeekField('price_per_tube',this.value)"></div>
-    </div>
-    <div class="save-bar">
-      <button class="btn btn-primary" onclick="saveCurrentWeek()">儲存這週</button>
-    </div>
-    <p class="save-status" id="sheetSaveStatus"></p>
-    ` : ''}
-  `;
-}
-
-function toggleAttendance(name) {
-  const w = currentSheetWeek();
-  let present = parseNames(w.present_names);
-  let leave = parseNames(w.leave_names);
-  if (present.includes(name)) { present = present.filter(n => n !== name); leave = [...leave, name]; }
-  else { leave = leave.filter(n => n !== name); present = [...present, name]; }
-  w.present_names = present.join(','); w.leave_names = leave.join(',');
-  renderSheetBody();
-}
-function addDropin() {
-  const input = document.getElementById('dropinInput');
-  const name = input.value.trim();
-  if (!name) return;
-  const w = currentSheetWeek();
-  const names = parseNames(w.dropin_names); names.push(name);
-  w.dropin_names = names.join(',');
-  renderSheetBody();
-}
-function removeDropin(name) {
-  const w = currentSheetWeek();
-  w.dropin_names = parseNames(w.dropin_names).filter(n => n !== name).join(',');
-  renderSheetBody();
-}
-function updateWeekField(field, val) { currentSheetWeek()[field] = val; }
-function stageDate(val) {
-  const w = currentSheetWeek();
-  pendingDateEdits[w.__orig || w.week_date] = val;
-}
-
-async function saveCurrentWeek() {
-  const w = currentSheetWeek();
-  const statusEl = document.getElementById('sheetSaveStatus');
-  statusEl.textContent = '儲存中…';
-  const key = w.__orig || w.week_date;
-  const staged = pendingDateEdits[key];
-  if (staged && staged !== w.week_date) w.week_date = staged;
-  const payload = { ...w, original_week_date: w.__orig || key };
-  delete payload.__orig;
-  try {
-    await apiPost('saveWeek', payload);
-    delete pendingDateEdits[key];
-    const weeksRes = await apiGet('getWeeks');
-    allWeeks = weeksRes.weeks || [];
-    allWeeks.forEach(ww => { ww.__orig = ww.week_date; });
-    currentMonth = w.week_date.slice(0, 7);
-    await loadMembersFor(currentMonth);
-    saveCache();
-    closeSheet('detailOverlay');
-    renderMonth(currentMonth);
-  } catch (err) {
-    statusEl.textContent = '儲存失敗:' + err.message;
-  }
-}
-
-// -------- 新增週紀錄彈出頁 --------
-async function openNewWeekSheet() {
-  expandedGroups = {};
-  const month = nextSundayISO().slice(0, 7);
-  await forceReloadMembersFor(month);
-  const members = monthlyMembers[month] || [];
-  newWeekDraft = {
-    week_date: nextSundayISO(),
-    present_names: members.map(m => m.name).join(','), leave_names: '', dropin_names: '',
-    monthly_fee: '210', dropin_fee: '210', balls_used: '10', price_per_tube: '980',
-    court_expense: '2200', activity_expense: '', activity_note: '', activity_income: ''
-  };
-  sheetContext = { type: 'new' };
-  renderNewWeekSheetBody();
-  openSheet('detailOverlay');
-}
-function newWeekAllKnownNames() {
-  const month = newWeekDraft.week_date.slice(0, 7);
-  const members = monthlyMembers[month] || [];
-  return members.map(m => m.name);
-}
-function renderNewWeekSheetBody() {
-  document.getElementById('sheetTitle').textContent = '新增週紀錄';
-  const present = parseNames(newWeekDraft.present_names);
-  const leave = parseNames(newWeekDraft.leave_names);
-  const dropins = parseNames(newWeekDraft.dropin_names);
-  const allNames = newWeekAllKnownNames();
-
-  const memberCollapsed = allNames.length > AVATAR_ROW_LIMIT && !expandedGroups['newweek-members'];
-  const shownNames = memberCollapsed ? allNames.slice(0, AVATAR_ROW_LIMIT) : allNames;
-  const memberTags = shownNames.map(n => {
-    const isLeave = leave.includes(n);
-    const c = avatarColorFor(isLeave ? 'leave' : 'present');
-    return `<div class="avatar-cell"><div class="avatar clickable" style="background:${c.bg};color:${c.color};" onclick="toggleNewWeekMember('${n}')">${n}</div><p>${isLeave?'請假':'出席'}</p></div>`;
-  }).join('') + (memberCollapsed ? `<div class="avatar-cell"><div class="avatar" style="background:var(--surface-2);border:1px dashed var(--border-strong);color:var(--text-muted);cursor:pointer;" onclick="toggleGroupExpand('newweek-members')">+${allNames.length - AVATAR_ROW_LIMIT}</div><p>展開</p></div>` : '');
-
-  document.getElementById('sheetBody').innerHTML = `
-    <div class="group-card">
-      <p class="group-title" style="color:var(--text-secondary);">日期</p>
-      <input type="date" value="${newWeekDraft.week_date}" onchange="onNewWeekDateChange(this.value)" style="width:100%;height:36px;border-radius:8px;border:0.5px solid var(--border);background:var(--surface-2);color:var(--text-primary);padding:0 10px;">
-    </div>
-
-    <div class="group-card">
-      <p class="group-title" style="color:var(--accent);">月繳(點頭像切換出席/請假)</p>
-      ${allNames.length ? `<div class="avatar-grid">${memberTags}</div>` : `<p style="font-size:12px;color:var(--text-muted);margin:0 0 8px;">這個月還沒有月繳名單</p><button class="add-btn" onclick="closeSheet('detailOverlay');openMembersSheet();">前往設定月繳名單</button>`}
-    </div>
-
-    <div class="group-card">
-      <p class="group-title" style="color:var(--info);">臨打人員</p>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-        ${dropins.map(n => `<span class="avatar" style="background:var(--info-bg);color:var(--info);width:auto;height:auto;padding:6px 10px;border-radius:20px;cursor:pointer;" onclick="removeNewWeekDropin('${n}')">${n} ✕</span>`).join('')}
-      </div>
-      <div class="field-row">
-        <input type="text" class="name-input" id="newweekDropinInput" placeholder="輸入姓名" onkeydown="if(event.key==='Enter')addNewWeekDropin()">
-        <button class="add-btn" onclick="addNewWeekDropin()">+ 新增</button>
-      </div>
-    </div>
-
-    <div class="group-card">
-      <p class="group-title" style="color:var(--text-secondary);">費用設定</p>
-      <div class="detail-row"><span class="dlabel">月繳費用</span><input type="number" value="${newWeekDraft.monthly_fee}" oninput="updateNewWeekField('monthly_fee',this.value)"></div>
-      <div class="detail-row"><span class="dlabel">臨打費用</span><input type="number" value="${newWeekDraft.dropin_fee}" oninput="updateNewWeekField('dropin_fee',this.value)"></div>
-      <div class="detail-row"><span class="dlabel">用球顆數</span><input type="number" value="${newWeekDraft.balls_used}" oninput="updateNewWeekField('balls_used',this.value)"></div>
-      <div class="detail-row"><span class="dlabel">球價/桶</span><input type="number" value="${newWeekDraft.price_per_tube}" oninput="updateNewWeekField('price_per_tube',this.value)"></div>
-      <div class="detail-row"><span class="dlabel">場地費</span><input type="number" value="${newWeekDraft.court_expense}" oninput="updateNewWeekField('court_expense',this.value)"></div>
-      <div class="detail-row"><span class="dlabel">活動支出</span><input type="number" value="${newWeekDraft.activity_expense}" oninput="updateNewWeekField('activity_expense',this.value)"></div>
-      <div class="detail-row"><span class="dlabel">活動收入</span><input type="number" value="${newWeekDraft.activity_income}" oninput="updateNewWeekField('activity_income',this.value)"></div>
-      <div class="detail-row"><span class="dlabel">活動備註</span><input type="text" class="note-input" value="${newWeekDraft.activity_note}" oninput="updateNewWeekField('activity_note',this.value)"></div>
-    </div>
-
-    <div class="save-bar">
-      <button class="btn" onclick="closeSheet('detailOverlay')">取消</button>
-      <button class="btn btn-primary" onclick="submitNewWeek()">新增這週</button>
-    </div>
-    <p class="save-status" id="sheetSaveStatus"></p>
-  `;
-}
-async function onNewWeekDateChange(val) {
-  const prevMonth = newWeekDraft.week_date.slice(0, 7);
-  newWeekDraft.week_date = val;
-  const newMonth = val.slice(0, 7);
-  if (newMonth !== prevMonth) {
-    await loadMembersFor(newMonth);
-    const members = monthlyMembers[newMonth] || [];
-    newWeekDraft.present_names = members.map(m => m.name).join(',');
-    newWeekDraft.leave_names = '';
-  }
-  renderNewWeekSheetBody();
-}
-function toggleNewWeekMember(name) {
-  let present = parseNames(newWeekDraft.present_names);
-  let leave = parseNames(newWeekDraft.leave_names);
-  if (present.includes(name)) { present = present.filter(n => n !== name); leave = [...leave, name]; }
-  else if (leave.includes(name)) { leave = leave.filter(n => n !== name); present = [...present, name]; }
-  else { present = [...present, name]; }
-  newWeekDraft.present_names = present.join(','); newWeekDraft.leave_names = leave.join(',');
-  renderNewWeekSheetBody();
-}
-function addNewWeekDropin() {
-  const input = document.getElementById('newweekDropinInput');
-  const name = input.value.trim();
-  if (!name) return;
-  const names = parseNames(newWeekDraft.dropin_names); names.push(name);
-  newWeekDraft.dropin_names = names.join(',');
-  renderNewWeekSheetBody();
-}
-function removeNewWeekDropin(name) {
-  newWeekDraft.dropin_names = parseNames(newWeekDraft.dropin_names).filter(n => n !== name).join(',');
-  renderNewWeekSheetBody();
-}
-function updateNewWeekField(field, val) { newWeekDraft[field] = val; }
-
-async function submitNewWeek() {
-  const statusEl = document.getElementById('sheetSaveStatus');
-  if (!newWeekDraft.week_date) { statusEl.textContent = '請先選擇日期'; return; }
-  if (allWeeks.some(w => String(w.week_date) === newWeekDraft.week_date)) {
-    statusEl.textContent = '這個日期已經有紀錄了,請改到週明細裡編輯'; return;
-  }
-  statusEl.textContent = '新增中…';
-  try {
-    await apiPost('saveWeek', newWeekDraft);
-    const savedMonth = newWeekDraft.week_date.slice(0, 7);
-    newWeekDraft = null;
-    const weeksRes = await apiGet('getWeeks');
-    allWeeks = weeksRes.weeks || [];
-    allWeeks.forEach(w => { w.__orig = w.week_date; });
-    currentMonth = savedMonth;
-    await loadMembersFor(savedMonth);
-    saveCache();
-    closeSheet('detailOverlay');
-    renderMonth(savedMonth);
-  } catch (err) {
-    statusEl.textContent = '新增失敗:' + err.message;
-  }
-}
-
-// -------- 月繳名單管理 --------
-let membersDraft = null;
-let membersDraftMonth = null;
-
-async function forceReloadMembersFor(month) {
-  try {
-    const res = await apiGet('getMembers', { month });
-    monthlyMembers[month] = res.members || [];
-  } catch (err) { monthlyMembers[month] = monthlyMembers[month] || []; }
-  return monthlyMembers[month];
-}
-
-async function openMembersSheet() {
-  membersDraftMonth = currentMonth;
-  await forceReloadMembersFor(membersDraftMonth);
-  membersDraft = (monthlyMembers[membersDraftMonth] || []).map(m => ({ name: m.name, weekly_fee: m.weekly_fee }));
-  renderMembersSheetBody();
-  openSheet('membersOverlay');
-}
-function prevMonthOf(month) {
-  const [y, m] = month.split('-').map(Number);
-  const d = new Date(y, m - 2, 1);
-  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
-}
-async function copyFromPreviousMonth() {
-  const prev = prevMonthOf(membersDraftMonth);
-  const prevMembers = await forceReloadMembersFor(prev);
-  if (!prevMembers.length) { alert(prev.slice(0,4) + '年' + prev.slice(5,7) + '月沒有名單可複製'); return; }
-  membersDraft = prevMembers.map(m => ({ name: m.name, weekly_fee: m.weekly_fee }));
-  renderMembersSheetBody();
-}
-function addMemberRow() {
-  membersDraft.push({ name: '', weekly_fee: 210 });
-  renderMembersSheetBody();
-}
-function removeMemberRow(idx) {
-  membersDraft.splice(idx, 1);
-  renderMembersSheetBody();
-}
-function updateMemberDraft(idx, field, val) {
-  membersDraft[idx][field] = field === 'weekly_fee' ? val : val;
-}
-function renderMembersSheetBody() {
-  document.getElementById('membersSheetTitle').textContent = membersDraftMonth.slice(0,4) + '年' + membersDraftMonth.slice(5,7) + '月 · 月繳名單';
-  document.getElementById('membersSheetBody').innerHTML = `
-    <div class="group-card">
-      <p class="group-title" style="color:var(--text-secondary);">共 ${membersDraft.length} 人</p>
-      ${membersDraft.map((m, i) => `
-        <div class="field-row" style="align-items:center;">
-          <input type="text" class="name-input" value="${m.name}" placeholder="姓名" oninput="updateMemberDraft(${i},'name',this.value)">
-          <input type="number" value="${m.weekly_fee}" style="width:70px;height:32px;border-radius:8px;border:0.5px solid var(--border);background:var(--surface-2);color:var(--text-primary);padding:0 8px;" oninput="updateMemberDraft(${i},'weekly_fee',this.value)">
-          <button class="add-btn" onclick="removeMemberRow(${i})" style="color:var(--danger);border-color:var(--danger-bg);">移除</button>
-        </div>`).join('')}
-      <button class="add-btn" style="margin-top:6px;" onclick="addMemberRow()">+ 新增會員</button>
-    </div>
-    <div class="save-bar">
-      <button class="btn" onclick="copyFromPreviousMonth()">複製上月名單</button>
-      <button class="btn btn-primary" onclick="saveMembersDraft()">儲存名單</button>
-    </div>
-    <p class="save-status" id="membersSaveStatus"></p>
-  `;
-}
-async function saveMembersDraft() {
-  const statusEl = document.getElementById('membersSaveStatus');
-  const cleaned = membersDraft.filter(m => m.name && m.name.trim()).map(m => ({
-    month: membersDraftMonth, name: m.name.trim(), weekly_fee: Number(m.weekly_fee) || 0
-  }));
-  if (!cleaned.length) { statusEl.textContent = '名單不能是空的,至少要有一位會員'; return; }
-  statusEl.textContent = '儲存中…';
-  try {
-    await apiPost('saveMembers', cleaned);
-    await forceReloadMembersFor(membersDraftMonth);
-    statusEl.textContent = '已儲存';
-    saveCache();
-    if (membersDraftMonth === currentMonth) renderCurrentView();
-    setTimeout(() => closeSheet('membersOverlay'), 600);
-  } catch (err) {
-    statusEl.textContent = '儲存失敗:' + err.message;
-  }
-}
-
-init();
+  loadCachedEvents();
+  renderEvents();
+  refreshEvents();
 </script>
 </body>
 </html>
